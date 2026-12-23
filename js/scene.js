@@ -15,13 +15,14 @@ const DRIFT = { spring: ['#ffd3df', '#fff', '#f7a9c0'], summer: ['#fff4b8', '#ff
 export class Scene {
   constructor(canvas, { still = false, kerb = true, season = 'spring' } = {}) {
     Object.assign(this, { canvas, still, kerb, season, g: canvas.getContext('2d'), plots: [], ghosts: [], tilt: 0, tiltTo: 0, bloomAt: Infinity,
-      preview: null, anchor: null, cursor: null, flash: null, demo: null, drift: [], flies: [], windUntil: 0, tags: 1, frame: 0, raf: 0, cover: 0 });
+      preview: null, notes: [], stroke: null, plan: false, anchor: null, cursor: null, flash: null, demo: null, drift: [], flies: [], windUntil: 0, tags: 1, frame: 0, raf: 0, cover: 0 });
     this.tick = this.tick.bind(this);
   }
   setPuzzle(p) {
     this.puzzle = p; this.plots = []; this.ghosts = []; this.drift = []; this.flies = [];
     this.tilt = this.tiltTo = 0; this.bloomAt = Infinity; this.tags = 1; this.soil = null;
-    this.preview = this.anchor = this.flash = this.demo = this.cursor = null;
+    this.preview = this.anchor = this.flash = this.demo = this.cursor = this.stroke = null;
+    this.notes = []; this.plan = false;
     this.resize();
   }
   // Match the plots on screen to the game state, animating the difference.
@@ -128,6 +129,7 @@ export class Scene {
     if (this.kerb) this.nearKerb();
     for (const p of this.plots) if (this.tilt < 0.05) this.plants(p, now);
     if (this.tilt >= 0.05) this.allPlants(now);
+    if (this.plan || this.notes.length || this.stroke) this.planning();
     if (this.preview) this.string(this.preview, 1);
     if (this.tags > 0) this.labels(now);
     if (this.demo) this.drawDemo(now);
@@ -276,6 +278,43 @@ export class Scene {
       }
       g.globalAlpha = 1;
     });
+  }
+  // The player's own notes: blue string along the lines, pebbles on squares.
+  // 'h2,3' is the line above square 2,3; 'v2,3' the line to its left; 's2,3' a pebble.
+  planning() {
+    const { g, S, puzzle: { w, h }, stroke } = this;
+    const home = (x, y) => this.plots.find((p) => x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h);
+    if (this.plan) {
+      g.fillStyle = 'rgba(160,228,255,.6)';
+      for (let y = 0; y <= h; y++) for (let x = 0; x <= w; x++) {
+        const at = home(x, y); if (at && at === home(x - 1, y - 1)) continue;
+        const [px, py] = this.at(x, y); g.beginPath(); g.arc(px, py, Math.max(1.6, S * 0.045), 0, 7); g.fill();
+      }
+    }
+    const old = new Set(this.notes), fresh = stroke ? stroke.segs : [], ends = new Map();
+    const line = (k, alpha) => {
+      const [x, y] = k.slice(1).split(',').map(Number), across = k[0] === 'h', x2 = x + (across ? 1 : 0), y2 = y + (across ? 0 : 1);
+      const a = home(x, y), b = across ? home(x, y - 1) : home(x - 1, y);
+      if (a && b) return; // both sides are planted, so the note has done its job
+      const [x0, y0] = this.at(x, y), [x1, y1] = this.at(x2, y2);
+      g.globalAlpha = alpha; g.lineCap = 'round';
+      g.strokeStyle = 'rgba(16,4,4,.5)'; g.lineWidth = S * 0.12; g.beginPath(); g.moveTo(x0, y0 + S * 0.03); g.lineTo(x1, y1 + S * 0.03); g.stroke();
+      g.strokeStyle = '#8fdcff'; g.lineWidth = Math.max(2.4, S * 0.08); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+      if (alpha === 1) for (const [ex, ey] of [[x, y], [x2, y2]]) { const id = `${ex},${ey}`; ends.set(id, (ends.get(id) || 0) + 1); }
+    };
+    for (const k of old) if (k[0] !== 's') line(k, stroke?.erase && fresh.includes(k) ? 0.25 : 1);
+    if (stroke && !stroke.erase) for (const k of fresh) if (!old.has(k)) line(k, 1);
+    g.globalAlpha = 1; g.lineCap = 'butt';
+    for (const [id, n] of ends) if (n === 1) { const [x, y] = this.at(...id.split(',').map(Number)); g.fillStyle = '#e4f7ff'; g.beginPath(); g.arc(x, y, Math.max(2.4, S * 0.075), 0, 7); g.fill(); }
+    for (const k of old) {
+      if (k[0] !== 's') continue;
+      const [x, y] = k.slice(1).split(',').map(Number); if (home(x, y)) continue;
+      const [px, py] = this.at(x + 0.5, y + 0.5), r = S * 0.19;
+      g.fillStyle = 'rgba(16,4,4,.45)'; g.beginPath(); g.ellipse(px + r * 0.15, py + r * 0.35, r * 1.1, r * 0.86, -0.2, 0, 7); g.fill();
+      const f = g.createLinearGradient(px - r, py - r, px + r, py + r); f.addColorStop(0, '#e6eef2'); f.addColorStop(1, '#8fa3ae');
+      g.fillStyle = f; g.beginPath(); g.ellipse(px, py, r * 1.1, r * 0.86, -0.2, 0, 7); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.ellipse(px - r * 0.35, py - r * 0.32, r * 0.34, r * 0.17, -0.4, 0, 7); g.fill();
+    }
   }
   // Garden string pulled tight between pegs.
   string(r, alpha) {

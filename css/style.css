@@ -47,6 +47,10 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 #home section h2 { font-size: clamp(40px, 7vw, 68px); }
 #home section > p { margin-top: 8px; max-width: 34em; }
 .season { display: grid; }
+.groups { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.groups button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 15px; border-radius: 22px; background: var(--glass); font-size: 15px; font-weight: 700; }
+.groups button[aria-pressed=true] { background: var(--ink); color: var(--ink-on); }
+.groups canvas { width: 18px; height: 18px; }
 .patches { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(98px, 15vw, 172px), 1fr)); gap: clamp(14px, 2.4vw, 30px) clamp(8px, 2vw, 26px); margin-top: 26px; }
 .patch { display: grid; justify-items: center; align-content: end; gap: 6px; text-decoration: none; border-radius: 18px; font-size: 15px; font-weight: 700; }
 .patch canvas { width: 100%; aspect-ratio: 1 / 1.02; }
@@ -86,8 +90,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 #tray canvas { width: 100%; max-width: 36px; aspect-ratio: 1; }
 #tray i { font: 500 13px/1.2 var(--body); }
 #tray .none { opacity: .36; }
-.tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 440px; margin-inline: auto; background: var(--glass); border-radius: 28px; }
+.tools { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); max-width: 460px; margin-inline: auto; background: var(--glass); border-radius: 28px; }
 .tools button { display: grid; justify-items: center; gap: 2px; padding: 10px 0 9px; font-size: 14px; font-weight: 700; border-radius: 28px; }
+.tools button[aria-pressed=true] { background: var(--ink); color: var(--ink-on); }
 .tools button:disabled { opacity: .35; cursor: default; }
 #result { text-align: center; }
 #result h2 { font-size: clamp(38px, 10vw, 54px); outline: none; }

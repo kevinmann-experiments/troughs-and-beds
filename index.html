@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Troughs and Beds</title>
-<meta name="claude:search" content="Troughs and Beds is a garden-themed Shikaku puzzle game, also known as Rectangles or Divide by Box. Drag across the soil to split each patch into rectangles that hold one number and that many squares. Each plot size grows its own flower, and a finished patch tips up and blooms. It has 48 patches over four coloured seasons, a daily patch, hints and undo, and suits phones and tablets.">
+<meta name="claude:search" content="Troughs and Beds is a garden-themed Shikaku puzzle game, also known as Rectangles or Divide by Box. Drag across the soil to split each patch into rectangles that hold one number and that many squares. Each plot size grows its own flower, and a finished patch tips up and blooms. It has 240 patches over four coloured seasons, a daily patch, hints, undo and planning notes, and suits phones and tablets.">
 <meta name="description" content="A Shikaku puzzle game that flowers when you solve it.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f4b9c8">
@@ -19,6 +19,7 @@
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5 7.5 12l7 7"/></symbol>
   <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8.5 5 4 9.500l4.500 4.500M4.500 9.500H14a5.250 5.250 0 0 1 0 10.500h-3.500"/></symbol>
   <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15.500 5 20 9.500 15.500 14M19.500 9.500H10a5.250 5.250 0 0 0 0 10.500h3.500"/></symbol>
+  <symbol id="i-plan" viewBox="0 0 24 24"><path d="M4 20l1-4.500L15.800 4.700a1.800 1.800 0 0 1 2.500 0l1 1a1.800 1.800 0 0 1 0 2.500L8.500 19zM13.800 6.700l3.500 3.500"/></symbol>
   <symbol id="i-clear" viewBox="0 0 24 24"><path d="M12 3v10M5 21v-5.500A2.500 2.500 0 0 1 7.500 13h9a2.500 2.500 0 0 1 2.500 2.500V21M9.700 13.500V19M14.300 13.500V19"/></symbol>
   <symbol id="i-hint" viewBox="0 0 24 24"><path d="M5.500 10h9v8.500a1.500 1.500 0 0 1-1.500 1.500H7a1.500 1.500 0 0 1-1.500-1.500zM14.500 16l5-7.500M17.700 7.300l3.600 2.400M7 10c0-6 6-6 6 0M5.500 12.500C1.500 12 2 18 5.500 17"/></symbol>
   <symbol id="i-help" viewBox="0 0 24 24"><path d="M8.500 9a3.600 3.600 0 1 1 5.300 3.200c-1.200.7-1.800 1.300-1.800 2.600M12 18.600v.1"/></symbol>
@@ -65,12 +66,13 @@
     <canvas id="board" tabindex="0" role="application" aria-label="Puzzle patch" aria-describedby="keys"></canvas>
     <div id="count" aria-hidden="true" hidden><b></b><span></span></div>
   </div>
-  <p id="keys" class="sr">Arrow keys move around the patch. Press Enter to set one corner, move, and press Enter again to plant. Delete lifts a plot. Escape cancels.</p>
+  <p id="keys" class="sr">Arrow keys move around the patch. Press Enter to set one corner, move, and press Enter again to plant. Delete lifts a plot. Escape cancels. On bigger patches, P turns Plan on or off. While planning, Enter drops a pebble and Shift with an arrow key lays string on that side of the square.</p>
   <p id="say" role="status"></p>
   <div class="foot">
     <div id="working">
       <ul id="tray" aria-label="Plots left to plant"></ul>
       <div class="tools">
+        <button data-act="plan" aria-pressed="false"><svg aria-hidden="true"><use href="#i-plan"/></svg>Plan</button>
         <button data-act="undo"><svg aria-hidden="true"><use href="#i-undo"/></svg>Undo</button>
         <button data-act="redo"><svg aria-hidden="true"><use href="#i-redo"/></svg>Redo</button>
         <button data-act="clear"><svg aria-hidden="true"><use href="#i-clear"/></svg>Clear</button>
@@ -94,6 +96,7 @@
     <div><dt>Plant</dt><dd>Drag from corner to corner, or tap one corner and then the other.</dd></div>
     <div><dt>Lift</dt><dd>Tap a plot to clear it.</dd></div>
     <div><dt>Stretch</dt><dd>Pull a plot’s corner outwards.</dd></div>
+    <div><dt>Plan</dt><dd>On bigger patches, tap Plan to make notes. Drag along a line to lay string where a plot ends. Tap a square to drop a pebble.</dd></div>
   </dl>
   <p>Every patch has one answer, and you never need to guess.</p>
   <form method="dialog"><button class="btn main" autofocus>Got it</button></form>
