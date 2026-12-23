@@ -276,3 +276,6 @@ export function paintIcon(canvas) {
   if (a.side && plantFor(n).spike) { const s = px * 0.52; g.drawImage(a.side[0][0], (px - s) / 2, 0, s, px); }
   else g.drawImage((a.side || a.top)[0][0], 0, 0, px, px);
 }
+
+// One flower at any size, for the app icon (tools/brand.html).
+export const paintHead = (g, n, v = 0) => HEADS[plantKey(n)](g, v);

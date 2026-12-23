@@ -1,0 +1,28 @@
+{
+  "name": "Troughs and Beds",
+  "short_name": "Troughs & Beds",
+  "description": "A rectangle puzzle that flowers when you solve it.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4b9c8",
+  "theme_color": "#f4b9c8",
+  "icons": [
+    {
+      "src": "img/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "img/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "img/icon-round-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

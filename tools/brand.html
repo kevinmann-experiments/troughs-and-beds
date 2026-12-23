@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<!-- Artwork for img/. Open #icon, #round, #mark or #preview from a local server and screenshot it at 1024x1024, 1024x1024, 256x256 or 1200x630. -->
+<html lang="en"><meta charset="utf-8"><title>Brand artwork</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Elsie:wght@900&display=swap">
+<style>
+html, body { margin: 0; height: 100%; background: #f4b9c8; overflow: hidden; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+h1 { position: absolute; inset: 58px 0 auto; margin: 0; text-align: center; font: 900 128px/1 Elsie, serif; letter-spacing: -.015em; color: #14342b; }
+</style><canvas></canvas>
+<script type="module">
+import { Scene } from '../js/scene.js';
+import { paintHead } from '../js/flora.js';
+const kind = location.hash.slice(1), c = document.querySelector('canvas'), W = innerWidth, H = innerHeight;
+const rects = (s) => s.trim().split(' ').map((r) => { const [x, y, w, h] = r.split(',').map(Number); return { x, y, w, h }; });
+const puzzle = (w, h, plots) => ({ w, h, plots, clues: plots.map((r) => ({ x: r.x, y: r.y, n: r.w * r.h })) });
+if (kind === 'preview') {
+  document.body.insertAdjacentHTML('beforeend', '<h1>Troughs and Beds</h1>');
+  Object.assign(c.style, { inset: 'auto 0 0', height: '432px' });
+  const plots = rects('0,0,1,4 1,0,3,3 1,3,3,1 4,0,2,2 4,2,2,2 6,0,5,1 6,1,2,3 8,1,3,3 11,0,2,4 13,0,2,2 13,2,1,2 14,2,1,2');
+  const s = new Scene(c); s.cover = 86; s.setPuzzle(puzzle(15, 4, plots)); s.sync(plots, 0, null, true); s.bloom(0, null, true); s.stop();
+} else {
+  const g = c.getContext('2d'); c.width = W * devicePixelRatio; c.height = H * devicePixelRatio;
+  const head = (n, v, x, y, size, turn) => { g.save(); g.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0); g.translate(x, y); g.rotate(turn); g.scale(size / 2, size / 2); paintHead(g, n, v); g.restore(); };
+  if (kind === 'mark') head(9, 0, W / 2, H / 2, W * 0.97, 0);
+  else {
+    // As many flowers in each plot as it has squares.
+    const S = W / (kind === 'round' ? 4.9 : 3.62), plots = rects('0,0,1,3 1,0,2,2 1,2,2,1'), s = new Scene(c, { still: true });
+    s.setPuzzle(puzzle(3, 3, plots)); s.sync(plots, 0, null, true); s.S = S; s.dpr = devicePixelRatio;
+    s.at = (x, y) => [W / 2 + (x - 1.5) * S, H / 2 + (y - 1.5) * S];
+    g.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0); g.clearRect(0, 0, W, H);
+    s.plots.forEach((p) => s.box(p, 1e9));
+    let i = 0;
+    for (const p of plots) for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++, i++) { const [px, py] = s.at(x + 0.5, y + 0.5); head(p.w * p.h, [0, 1, 0, 2, 0, 1, 1, 0, 1][i], px, py, S * 0.86, [0, 0.4, 0.9, 0.2, -0.3, 0.5, 0.1, -0.12, 0.14][i]); }
+  }
+}
+document.title = 'ready';
+</script></html>
