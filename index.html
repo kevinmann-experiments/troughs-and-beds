@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Troughs and Beds</title>
+<meta name="claude:search" content="Troughs and Beds is a garden-themed Shikaku puzzle game, also known as Rectangles or Divide by Box. Drag across the soil to split each patch into rectangles that hold one number and that many squares. Each plot size grows its own flower, and a finished patch tips up and blooms. It has 48 patches over four coloured seasons, a daily patch, hints and undo, and suits phones and tablets.">
+<meta name="description" content="A Shikaku puzzle game that flowers when you solve it.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4b9c8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Troughs and Beds">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@500;700&family=Elsie:wght@400;900&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<svg hidden>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5 7.5 12l7 7"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8.5 5 4 9.500l4.500 4.500M4.500 9.500H14a5.250 5.250 0 0 1 0 10.500h-3.500"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15.500 5 20 9.500 15.500 14M19.500 9.500H10a5.250 5.250 0 0 0 0 10.500h3.500"/></symbol>
+  <symbol id="i-clear" viewBox="0 0 24 24"><path d="M12 3v10M5 21v-5.500A2.500 2.500 0 0 1 7.500 13h9a2.500 2.500 0 0 1 2.500 2.500V21M9.700 13.500V19M14.300 13.500V19"/></symbol>
+  <symbol id="i-hint" viewBox="0 0 24 24"><path d="M5.500 10h9v8.500a1.500 1.500 0 0 1-1.500 1.500H7a1.500 1.500 0 0 1-1.500-1.500zM14.500 16l5-7.500M17.700 7.300l3.600 2.400M7 10c0-6 6-6 6 0M5.500 12.500C1.500 12 2 18 5.500 17"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><path d="M8.500 9a3.600 3.600 0 1 1 5.300 3.200c-1.200.7-1.800 1.300-1.800 2.600M12 18.600v.1"/></symbol>
+  <symbol id="i-on" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9.200a4 4 0 0 1 0 5.600M18 6.700a7.500 7.500 0 0 1 0 10.600"/></symbol>
+  <symbol id="i-off" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16 9.800l4.400 4.400M20.400 9.800 16 14.200"/></symbol>
+</svg>
+
+<main id="home" hidden>
+  <header class="hero">
+    <nav aria-label="Settings">
+      <!-- Shown only when hosted on claude.ai -->
+      <claude-share></claude-share>
+      <button class="round" data-act="sound" aria-label="Sound"><svg aria-hidden="true"><use href="#i-on"/></svg></button>
+      <button class="round" data-act="help" aria-label="How to play"><svg aria-hidden="true"><use href="#i-help"/></svg></button>
+    </nav>
+    <h1>Troughs and Beds</h1>
+    <p>A rectangle puzzle that flowers when you solve it.</p>
+    <div class="go">
+      <a class="btn main" id="carry" href="#spring-1">Start planting</a>
+      <a class="btn" id="daily" href="#today">Today’s patch</a>
+    </div>
+    <canvas id="herobed" aria-hidden="true"></canvas>
+  </header>
+  <div id="seasons"></div>
+  <section class="more">
+    <h2>Fresh ground</h2>
+    <p>A new patch every time, for when the seasons aren’t enough.</p>
+    <div class="go"><a class="btn" href="#fresh-small">Small, 6 by 6</a><a class="btn" href="#fresh-medium">Medium, 8 by 8</a><a class="btn" href="#fresh-large">Large, 10 by 12</a></div>
+  </section>
+  <section class="guide">
+    <h2>What grows where</h2>
+    <p>The size of a plot decides its plant. One square wide makes a trough, anything wider makes a bed.</p>
+    <ul id="plants"></ul>
+  </section>
+</main>
+
+<main id="play" hidden>
+  <header>
+    <a class="round" href="#garden" aria-label="Back to the garden"><svg aria-hidden="true"><use href="#i-back"/></svg></a>
+    <h1 id="name"></h1>
+    <button class="round" data-act="help" aria-label="How to play"><svg aria-hidden="true"><use href="#i-help"/></svg></button>
+  </header>
+  <div class="stage">
+    <canvas id="board" tabindex="0" role="application" aria-label="Puzzle patch" aria-describedby="keys"></canvas>
+    <div id="count" aria-hidden="true" hidden><b></b><span></span></div>
+  </div>
+  <p id="keys" class="sr">Arrow keys move around the patch. Press Enter to set one corner, move, and press Enter again to plant. Delete lifts a plot. Escape cancels.</p>
+  <p id="say" role="status"></p>
+  <div class="foot">
+    <div id="working">
+      <ul id="tray" aria-label="Plots left to plant"></ul>
+      <div class="tools">
+        <button data-act="undo"><svg aria-hidden="true"><use href="#i-undo"/></svg>Undo</button>
+        <button data-act="redo"><svg aria-hidden="true"><use href="#i-redo"/></svg>Redo</button>
+        <button data-act="clear"><svg aria-hidden="true"><use href="#i-clear"/></svg>Clear</button>
+        <button data-act="hint"><svg aria-hidden="true"><use href="#i-hint"/></svg>Hint</button>
+      </div>
+    </div>
+    <div id="result" hidden>
+      <h2 tabindex="-1">In full bloom</h2>
+      <p id="tally"></p>
+      <ul id="grown"></ul>
+      <div class="go"><a class="btn main" id="next" href="#garden">Next patch</a><button class="btn" data-act="again">Play again</button></div>
+    </div>
+  </div>
+</main>
+
+<dialog id="help" closedby="any" aria-labelledby="help-title">
+  <h1 id="help-title">How to play</h1>
+  <canvas id="lesson" width="640" height="300" aria-hidden="true"></canvas>
+  <p>Split the whole patch into rectangles. Each one holds exactly one number and covers that many squares.</p>
+  <dl>
+    <div><dt>Plant</dt><dd>Drag from corner to corner, or tap one corner and then the other.</dd></div>
+    <div><dt>Lift</dt><dd>Tap a plot to clear it.</dd></div>
+    <div><dt>Stretch</dt><dd>Pull a plot’s corner outwards.</dd></div>
+  </dl>
+  <p>Every patch has one answer, and you never need to guess.</p>
+  <form method="dialog"><button class="btn main" autofocus>Got it</button></form>
+</dialog>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
