@@ -41,10 +41,11 @@ export class Scene {
     const sp = plantFor(n), rand = rng(`${r.x},${r.y},${r.w},${r.h}`), m = r.plant ? 0.12 : 0.25;
     const slim = Math.min(r.w, r.h) === 1;
     plot.lift = plot.bare ? 0.02 : slim ? 0.34 : 0.17;
-    const total = Math.round(n * sp.per * 1.55), first = n * sp.per, pts = [];
+    // Vegetables stand in a neat row across their square; flowers scatter to fill the plot.
+    const row = plot.bare ? Math.max(1, Math.round(sp.per)) : 0, total = row || Math.round(n * sp.per * 1.55), first = row || n * sp.per, pts = [];
     for (let i = 0; i < total; i++) {
-      let best = null, far = -1;
-      for (let k = 0; k < 9; k++) {
+      let best = row ? [r.x + (i + 0.5) / row + (rand() - 0.5) * 0.07, r.y + 0.5 + (rand() - 0.5) * 0.12] : null, far = -1;
+      for (let k = 0; k < 9 && !row; k++) {
         const q = [r.x + m + rand() * (r.w - 2 * m), r.y + m + rand() * (r.h - 2 * m)];
         let d = 9;
         for (const o of pts) d = Math.min(d, (o[0] - q[0]) ** 2 + (o[1] - q[1]) ** 2);

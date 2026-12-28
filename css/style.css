@@ -64,7 +64,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 @keyframes grew { from { scale: .7; } }
 #home .more { background: var(--ground); }
 /* One screen of the home at a time: the main menu, a game's patches, or the stats. */
-#home:not([data-page=menu]) > :is(.hero, #games, .bed), #home:not([data-page=beds]) > :is(#seasons, .more, .guide), #home:not([data-page=pipework]) > #pipes-home, #home:not([data-page=stats]) > #stats, #home[data-page=menu] > .sub { display: none; }
+#home:not([data-page=menu]) > :is(.hero, #games, .bed), #home:not([data-page=beds]) > :is(#seasons, .more, .guide), #home:not([data-page=troughs]) > #pipes-home, #home:not([data-page=stats]) > #stats, #home[data-page=menu] > .sub { display: none; }
 .sub { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--ground); padding: max(12px, env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) 0 max(14px, env(safe-area-inset-left, 0px)); }
 .sub h1 { flex: 1; text-align: center; font-size: 29px; }
 #home .sub + section, #home .sub ~ #seasons > section:first-child, #home #stats { padding-top: clamp(28px, 5vw, 56px); }

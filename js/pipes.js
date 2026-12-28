@@ -207,11 +207,12 @@ export function routeOf(p, lines) {
 }
 // Squares the water reaches: everything inside a ring, or every square a run passes.
 export function watered(p) {
-  const out = [], has = (k) => p.solution.has(k);
+  const out = [], has = (k) => p.solution.has(k), LOW = [105, 102, 101, 106, 104], TALL = [103, 107], turn = p.clues.length;
   for (let y = 0; y < p.h; y++) for (let x = 0, inside = false; x < p.w; x++) {
     if (has(`v${x},${y}`)) inside = !inside;
     const sides = [`h${x},${y}`, `h${x},${y + 1}`, `v${x},${y}`, `v${x + 1},${y}`].filter(has).length;
-    if (p.ends ? sides : inside) out.push({ x, y, w: 1, h: 1, plant: [6, 3, 5, 7, 8][sides] });
+    // Every square is planted, a row to a crop. Tall crops only grow where no pipe passes, so the pipe stays in view.
+    out.push({ x, y, w: 1, h: 1, plant: sides ? LOW[(y + turn) % LOW.length] : TALL[(y + turn) % TALL.length] });
   }
   return out;
 }

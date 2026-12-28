@@ -19,8 +19,18 @@ export const PLANTS = {
   12: { name: 'Dahlia', color: '#b3224c', per: 2.4, tall: 0.86, head: 0.66, leaf: 'heart' },
   14: { name: 'Hydrangea', color: '#5b8fe0', per: 1.9, tall: 0.74, head: 0.8, leaf: 'heart' },
 };
-export const plantFor = (n) => PLANTS[n >= 14 ? 14 : n] || PLANTS[2];
-export const plantKey = (n) => (n >= 14 ? 14 : n);
+// Vegetables grow in the Troughs game. Keys start at 101 so they never meet a plot size.
+export const VEG = {
+  101: { name: 'Cabbage', color: '#6fae52', per: 1.1, tall: 0.14, head: 0.8, leaf: 'heart' },
+  102: { name: 'Carrot', color: '#f08a1c', per: 2.8, tall: 0.2, head: 0.44, leaf: 'fern' },
+  103: { name: 'Tomato', color: '#e8402e', per: 1.5, tall: 0.86, head: 0.5, leaf: 'fern' },
+  104: { name: 'Pumpkin', color: '#f08a1c', per: 0.9, tall: 0.12, head: 0.8, leaf: 'heart' },
+  105: { name: 'Lettuce', color: '#9ccc52', per: 1.6, tall: 0.12, head: 0.62, leaf: 'spoon' },
+  106: { name: 'Beetroot', color: '#c93a6a', per: 2.1, tall: 0.2, head: 0.52, leaf: 'spoon' },
+  107: { name: 'Runner bean', color: '#e8402e', per: 2.3, tall: 1.2, head: 0.3, leaf: 'heart' },
+};
+export const plantKey = (n) => (VEG[n] ? n : n >= 14 ? 14 : n);
+export const plantFor = (n) => VEG[n] || PLANTS[n >= 14 ? 14 : n] || PLANTS[2];
 
 function sheet(w, h, paint) {
   const c = document.createElement('canvas');
@@ -151,6 +161,49 @@ const HEADS = {
     [[18, 1, 0.36], [17, 0.86, 0.34], [15, 0.7, 0.3], [12, 0.53, 0.26], [9, 0.36, 0.2], [5, 0.2, 0.14]].forEach(([n, l, w], i) =>
       ring(g, n, i * 0.21, () => petal(g, l, w, p, { notch: -0.12, shade: 0.42 })));
   },
+  101(g, v) {
+    const [a, b, c] = [['#3f7d3a', '#6fae52', '#b9dc8c'], ['#3a7a4a', '#69ab66', '#b4dba0'], ['#56793a', '#8fb357', '#d2e39a']][v];
+    ring(g, 7, 0.2, () => petal(g, 1, 1.02, [a, b, b], { veins: 5, vein: '#ffffff30', notch: 0.04 }));
+    ring(g, 6, 0.6, () => petal(g, 0.74, 0.88, [a, b, c], { veins: 3, vein: '#ffffff38' }));
+    ring(g, 5, 0.1, () => petal(g, 0.5, 0.68, [b, c, c], { shade: 0.25 }));
+    dome(g, 0.26, '#eef7cf', c, 0, []);
+  },
+  102(g, v) {
+    const gr = [['#3f8a3c', '#7dc356'], ['#4a8f45', '#8fcf62'], ['#39803a', '#74b84f']][v];
+    g.save(); g.shadowColor = 'rgba(8,30,15,.4)'; g.shadowBlur = 5; ring(g, 9, v, (i) => leaf(g, 'fern', i % 2 ? 1 : 0.8, gr)); g.restore();
+    dome(g, 0.25, '#ffb04a', '#e06a0a', 0, []); dot(g, 0, 0, 0.07, '#7dc356');
+  },
+  103(g, v) {
+    const [a, b] = [['#b81f14', '#f4573f'], ['#c23a10', '#f47a2e'], ['#a81a2a', '#ec4f5a']][v];
+    for (const [x, y, r] of [[-0.44, 0.3, 0.5], [0.46, 0.26, 0.46], [0, -0.4, 0.52]]) {
+      g.save(); g.translate(x, y); dome(g, r, b, a, 0, []); dot(g, -r * 0.36, -r * 0.4, r * 0.17, '#ffffff70');
+      g.fillStyle = '#3f7d3a'; ring(g, 5, x * 3, () => { g.beginPath(); g.ellipse(0, -r * 0.22, r * 0.075, r * 0.25, 0, 0, TAU); g.fill(); }); g.restore();
+    }
+  },
+  104(g, v) {
+    const [a, b, c] = [['#c9560a', '#f08a1c', '#ffc35a'], ['#b9480c', '#e2701a', '#ffa94a'], ['#c9780a', '#f2a21e', '#ffd774']][v];
+    g.save(); g.shadowColor = 'rgba(40,15,0,.45)'; g.shadowBlur = 8; g.fillStyle = a; g.beginPath(); g.ellipse(0, 0.06, 0.96, 0.8, 0, 0, TAU); g.fill(); g.restore();
+    for (const [x, w] of [[-0.6, 0.36], [0.6, 0.36], [-0.32, 0.4], [0.32, 0.4], [0, 0.36]]) {
+      const f = g.createLinearGradient(0, -0.8, 0, 0.85); f.addColorStop(0, c); f.addColorStop(0.45, b); f.addColorStop(1, a);
+      g.fillStyle = f; g.beginPath(); g.ellipse(x, 0.06, w, 0.8 - Math.abs(x) * 0.22, 0, 0, TAU); g.fill(); g.lineWidth = 0.022; g.strokeStyle = '#7a2e0050'; g.stroke();
+    }
+    g.fillStyle = '#5d7a2c'; g.beginPath(); g.moveTo(-0.1, -0.66); g.quadraticCurveTo(-0.12, -0.98, 0.14, -1); g.lineTo(0.2, -0.9); g.quadraticCurveTo(0.08, -0.86, 0.1, -0.66); g.fill();
+  },
+  105(g, v) {
+    const [a, b, c] = [['#5e9c3a', '#9ccc52', '#dcf09a'], ['#7a3f4a', '#a8805c', '#c8d77a'], ['#4f9440', '#8fc95f', '#d6f0a2']][v];
+    [[11, 1, 0.5], [10, 0.8, 0.46], [8, 0.6, 0.4], [6, 0.4, 0.32]].forEach(([n, l, w], i) => ring(g, n, i * 0.3, () => petal(g, l, w, [a, b, c], { notch: 0.12, shade: 0.3 })));
+    dot(g, 0, 0, 0.12, c);
+  },
+  106(g, v) {
+    const [a, b] = [['#2f6b3a', '#5a9a4a'], ['#4d2f4a', '#7a5670'], ['#356f3c', '#6aa552']][v];
+    ring(g, 8, 0.2, (i) => petal(g, i % 2 ? 1 : 0.82, 0.5, [a, b, b], { veins: 3, vein: '#d81b60bb' }));
+    dome(g, 0.27, '#d5497a', '#7a1238', 0, []);
+  },
+  107(g, v) {
+    const [a, b] = [['#c81e1e', '#ff5a3c'], ['#d0342a', '#ff7a5a'], ['#b81a3a', '#f0506a']][v];
+    ring(g, 5, v, () => { g.translate(0, -0.5); petal(g, 0.5, 0.62, [a, b, b], { notch: 0.1 }); g.rotate(Math.PI); petal(g, 0.42, 0.5, [a, a, b]); });
+    dot(g, 0, 0, 0.16, '#6fae52');
+  },
   14(g, v) { floretBall(g, [['#4775cf', '#7da9ee', '#c3dcff'], ['#6d6bd0', '#a19bee', '#dcd6ff'], ['#3d8fc4', '#7cc3e6', '#c8ecf7']][v], 46, 0.96, 0.235, 4, v + 5); },
 };
 function floretBall(g, [a, b, c], n, r, size, petals, seed) {
@@ -199,6 +252,13 @@ const SIDES = {
       }
     }
   }),
+  102: (v) => flower((g) => { // carrot tops, with the shoulder of the root showing
+    const gr = [['#3f8a3c', '#7dc356'], ['#4a8f45', '#8fcf62'], ['#39803a', '#74b84f']][v];
+    g.translate(0, 0.72);
+    for (const k of [-3, 3, -2, 2, -1, 1, 0]) { g.save(); g.rotate(k * 0.3); leaf(g, 'fern', 1.62 - Math.abs(k) * 0.14, gr); g.restore(); }
+    const f = g.createLinearGradient(-0.3, 0, 0.3, 0); f.addColorStop(0, '#ffb04a'); f.addColorStop(1, '#d9620a');
+    g.fillStyle = f; g.beginPath(); g.moveTo(-0.3, 0.06); g.quadraticCurveTo(0, -0.3, 0.3, 0.06); g.lineTo(0.22, 0.28); g.lineTo(-0.22, 0.28); g.fill();
+  }),
   10: (v) => sheet(PX / 2, PX, (g) => {
     const [a, b, c] = [['#8f1f68', '#cc4a9a', '#f3a3d0'], ['#7c2a86', '#b85bc4', '#e8b0ee'], ['#a82a5c', '#e0608f', '#ffc0d4']][v];
     g.translate(PX / 4, 0);
@@ -243,7 +303,7 @@ const cache = new Map();
 export function art(n) {
   const key = plantKey(n);
   if (!cache.has(key)) {
-    const p = PLANTS[key], v = [0, 1, 2];
+    const p = plantFor(key), v = [0, 1, 2];
     cache.set(key, {
       top: v.map((i) => flower((g) => HEADS[key](g, i))),
       side: SIDES[key] ? v.map(SIDES[key]) : null,
