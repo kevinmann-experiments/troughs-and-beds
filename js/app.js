@@ -476,6 +476,7 @@ function openPipes(p, route) {
   document.querySelector('.tools [data-act=plan]').hidden = true; document.querySelector('.tools [data-act=issues]').hidden = false;
   scene.season = 'pipes';
   scene.setPuzzle({ w: p.puzzle.w, h: p.puzzle.h, clues: [], plots: [] });
+  game.lines = Object.fromEntries(Object.entries(game.lines).filter(([k]) => onPatch(k))); // drop any line an older version let stray off the patch
   scene.pipes = { lines: game.lines, ends: p.puzzle.ends, nums: p.puzzle.clues, stroke: null, route: null };
   setPlan(false);
   say(done ? '' : p.kind === 'ring' ? 'Lay one ring of pipe. Each number counts the sides it runs along.' : 'Run one pipe from the tap to the water butt. Numbers count the sides it runs along.');
@@ -549,8 +550,13 @@ function pebble(c) {
   change(game.rects, null, toggle(game.notes, `s${c.x},${c.y}`)); play.mark(); buzz(6);
 }
 // The line between two neighbouring grid corners; the outer edge needs no string.
+// True for a line that lies on the patch: pipe can run along the outer edge but never beyond it.
+function onPatch(k) {
+  const { w, h } = game.puzzle, [x, y] = k.slice(1).split(',').map(Number);
+  return k[0] === 'h' ? x >= 0 && x < w && y >= 0 && y <= h : x >= 0 && x <= w && y >= 0 && y < h;
+}
 function segment(a, b) {
-  if (game.pipes) return a.y === b.y ? `h${Math.min(a.x, b.x)},${a.y}` : `v${a.x},${Math.min(a.y, b.y)}`;
+  if (game.pipes) { const k = a.y === b.y ? `h${Math.min(a.x, b.x)},${a.y}` : `v${a.x},${Math.min(a.y, b.y)}`; return onPatch(k) ? k : null; }
   const { w, h } = game.puzzle, x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
   if (a.y === b.y) return y > 0 && y < h ? `h${x},${y}` : null;
   return x > 0 && x < w ? `v${x},${y}` : null;
@@ -753,4 +759,6 @@ function start(old) {
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ store }));
 hot?.ready ? hot.ready(start) : start(hot?.data);
+// Keyboard focus is shown on the patch itself (see Scene), not as a box round the whole play area.
+for (const type of ['focus', 'blur']) $('board').addEventListener(type, () => { if (!scene) return; scene.focused = type === 'focus' && $('board').matches(':focus-visible'); scene.poke(); });
 export const debug = { scene, hero, get game() { return game; } };

@@ -138,6 +138,10 @@ export class Scene {
     if (this.demo) this.drawDemo(now);
     if (this.anchor) this.peg(this.anchor, now);
     if (this.cursor) this.ringCell(this.cursor);
+    else if (this.focused) { // keyboard focus, before a square is picked: a ring round the patch itself, not the whole play area
+      const { g, S } = this, [x0, y0] = this.at(0, 0), [x1, y1] = this.at(this.puzzle.w, this.puzzle.h), m = S * 0.1;
+      this.round(x0 - m, y0 - m, x1 + m, y1 + m, S * 0.16); g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke(); g.strokeStyle = '#14342b'; g.lineWidth = 1; g.stroke();
+    }
     if (this.flash) { const t = (now - this.flash.at) / 2600; if (t > 1) this.flash = null; else this.glow(this.flash, t); }
     this.life(now);
   }
