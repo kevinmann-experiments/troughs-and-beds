@@ -29,6 +29,7 @@ export const play = {
   plant(n) { if (ready()) { soil(0, 0.9); pluck(SCALE[(n * 2) % 8], 0.05, 0.42); pluck(SCALE[(n * 2) % 8 + 2], 0.13, 0.24); } },
   mark() { if (ready()) soil(0, 0.5); },
   lift() { if (ready()) { soil(0, 0.5); pluck(220, 0.02, 0.16, 0.25); } },
+  award() { if (ready()) { [3, 5, 7, 8].forEach((k, i) => pluck(SCALE[k], i * 0.09, 0.36, 0.7)); [5, 7, 8, 10].forEach((k) => pluck(SCALE[k], 0.46, 0.3, 2.4)); [10, 9, 10].forEach((k, i) => pluck(SCALE[k] * 2, 0.8 + i * 0.13, 0.12, 0.9)); } },
   bloom(n) { if (ready()) { for (let i = 0; i < Math.min(14, n + 5); i++) pluck(SCALE[[0, 2, 3, 5, 4, 7, 6, 8, 5, 9, 8, 10, 9, 10][i]], 0.35 + i * 0.17, 0.34, 1.7); [0, 3, 5, 7].forEach((k) => pluck(SCALE[k], 3, 0.24, 3)); } },
 };
 export const buzz = (ms) => { try { navigator.vibrate?.(ms); } catch { /* not supported */ } };

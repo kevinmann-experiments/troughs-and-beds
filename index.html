@@ -119,6 +119,17 @@
   <form method="dialog"><button class="btn main">Close</button></form>
 </dialog>
 
+<dialog id="award" aria-labelledby="award-name">
+  <div id="award-bits" aria-hidden="true"></div>
+  <div class="card">
+    <div class="prize"><div class="burst" aria-hidden="true"></div><div id="award-rosette"></div></div>
+    <p id="award-count"></p>
+    <h1 id="award-name"></h1>
+    <p id="award-what"></p>
+    <button class="btn main" data-act="awardNext" autofocus>Lovely</button>
+  </div>
+</dialog>
+
 <dialog id="help" closedby="any" aria-labelledby="help-title">
   <h1 id="help-title">How to play</h1>
   <div id="help-beds">

@@ -161,7 +161,7 @@ function rosettes(t = tally()) {
   add('fresh', 'Fresh air', 'Finish a small, a medium and a large fresh patch', Object.keys(store.freshSizes || {}).length, 3, LEAF, 14);
   return R;
 }
-const ribbon = (r) => `<span class="rosette${r.got ? '' : ' locked'}" style="--tone:${r.tone}"><canvas width="88" height="88" data-plant="${r.plant}" aria-hidden="true"></canvas></span>`;
+const ribbon = (r, px = 88) => `<span class="rosette${r.got ? '' : ' locked'}" style="--tone:${r.tone}"><canvas width="${px}" height="${px}" data-plant="${r.plant}" aria-hidden="true"></canvas></span>`;
 // The unearned rosette that is closest to being earned.
 const nearest = (R) => R.filter((r) => !r.got).sort((a, b) => b.have / b.need - a.have / a.need || a.need - b.need)[0];
 // Called on a first-time finish, before saving.
@@ -176,8 +176,31 @@ function showWon(again) {
   const seen = (store.rosettes ||= {}), R = again ? [] : rosettes().filter((r) => r.got && !seen[r.id]);
   for (const r of R) seen[r.id] = 1;
   if (R.length) keep();
+  game.won = R;
   $('won').innerHTML = R.slice(0, 2).map((r) => `<li>${ribbon(r)}<span><small>New rosette</small><b>${r.name}</b></span></li>`).join('') + (R.length > 2 ? `<li><span>and ${plural(R.length - 2, 'more rosette')} in Your garden</span></li>` : '');
   $('won').querySelectorAll('canvas').forEach(paintIcon);
+}
+// The award: each new rosette is presented on its own, one after another.
+let awards = [];
+function award() {
+  if (!game?.won?.length || $('award').open) return;
+  awards = game.won; game.won = [];
+  $('award').showModal(); nextAward();
+}
+function nextAward() {
+  const r = awards.shift(), d = $('award');
+  if (!r) { d.close(); return; }
+  const R = rosettes(), tones = [r.tone, '#fff6e4', '#f6c945', r.tone, '#ff9db5'];
+  d.style.setProperty('--tone', r.tone);
+  $('award-rosette').innerHTML = ribbon(r, 192).replace('</span>', '<i class="glint"></i></span>');
+  $('award-rosette').querySelectorAll('canvas').forEach(paintIcon);
+  $('award-count').textContent = `New rosette, ${R.filter((x) => x.got).length - awards.length} of ${R.length}`;
+  $('award-name').textContent = r.name; $('award-what').textContent = r.what + '.';
+  d.querySelector('.btn').textContent = awards.length ? 'Next rosette' : 'Lovely';
+  $('award-bits').innerHTML = Array.from({ length: 34 }, (_, i) => { const a = (i / 34) * 6.283 + Math.random() * 0.4, far = 120 + Math.random() * 190;
+    return `<i style="--x:${Math.round(Math.cos(a) * far)}px;--y:${Math.round(Math.sin(a) * far * 1.15 + 70)}px;--r:${Math.round(Math.random() * 720 - 360)}deg;--t:${Math.round(Math.random() * 160)}ms;--c:${tones[i % tones.length]}"></i>`; }).join('');
+  const card = d.querySelector('.card'); card.style.animation = 'none'; card.offsetWidth; card.style.animation = ''; // run the entrance again for each one
+  play.award(); buzz([20, 50, 20, 50, 70]);
 }
 /* Player stats, worked out from the saved progress. */
 function tally() {
@@ -341,7 +364,7 @@ function finish(again) {
   say('');
   if (!again) { play.bloom(puzzle.clues.length); buzz([15, 60, 15, 60, 30]); }
   const run = game;
-  const reveal = () => { if (game !== run || !game.over) return; $('working').hidden = true; $('result').hidden = false; if (!again) $('result').querySelector('h2').focus({ preventScroll: true }); };
+  const reveal = () => { if (game !== run || !game.over) return; $('working').hidden = true; $('result').hidden = false; if (!again) { $('result').querySelector('h2').focus({ preventScroll: true }); setTimeout(() => { if (game === run) award(); }, calm.matches ? 0 : 700); } };
   again || calm.matches ? reveal() : setTimeout(reveal, 2300);
 }
 
@@ -373,6 +396,7 @@ const ACT = {
   },
   again() { delete store.saves[game.id]; const id = game.id, best = store.done[id]; delete store.done[id]; open(game.route); if (best !== undefined) store.done[id] = best; if (!$('board').matches(':focus')) board.focus({ preventScroll: true }); },
   menu() { menu(); $('menu').showModal(); },
+  awardNext() { nextAward(); },
   help() { const pipes = !!game?.pipes; $('help-beds').hidden = pipes; $('help-pipes').hidden = !pipes; $('help').showModal(); if (!pipes) drawLesson(); },
   sound() { sound.on = store.sound = !store.sound; keep(); showSound(); if (sound.on) play.plant(4); },
 };
@@ -467,7 +491,7 @@ function finishPipes(again) {
   say('');
   if (!again) { play.bloom(puzzle.clues.length); buzz([15, 60, 15, 60, 30]); }
   const run = game;
-  const reveal = () => { if (game !== run || !game.over) return; $('working').hidden = true; $('result').hidden = false; if (!again) $('result').querySelector('h2').focus({ preventScroll: true }); };
+  const reveal = () => { if (game !== run || !game.over) return; $('working').hidden = true; $('result').hidden = false; if (!again) { $('result').querySelector('h2').focus({ preventScroll: true }); setTimeout(() => { if (game === run) award(); }, calm.matches ? 0 : 700); } };
   again || calm.matches ? reveal() : setTimeout(reveal, 2300);
 }
 
@@ -664,6 +688,7 @@ function route() {
   if (!back) homeY[$('home').dataset.page] = scrollY;
   if (game && !game.over) { clock(); save(); }
   if (drag) endDrag();
+  if ($('award').open) $('award').close();
   if (patch(name)) open(name); else { game = null; scene.stop(); showHome(PAGES[name] ? name : name === 'pipework' ? 'troughs' : 'menu', back); }
 }
 addEventListener('hashchange', route);
