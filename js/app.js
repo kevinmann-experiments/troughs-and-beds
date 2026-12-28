@@ -490,9 +490,9 @@ function pipeChange(lines) {
 function pipeApply(lines) {
   game.lines = scene.pipes.lines = lines; scene.pipes.bad = null; scene.flash = null; scene.poke();
   save(); refresh();
-  const { done, numbers } = checkPipes(game.puzzle, lines);
+  const { done, numbers, whole } = checkPipes(game.puzzle, lines);
   if (done) { game.over = true; finishPipes(false); }
-  else say(!numbers ? '' : game.kind === 'ring' ? 'Every number is right, but the pipe must be one closed ring.' : 'Every number is right, but the pipe must be one run from the tap to the water butt.');
+  else say(whole && !numbers ? (game.kind === 'ring' ? 'The ring is closed, but not every number has the right count.' : 'The run reaches the water butt, but not every number has the right count.') : !numbers ? '' : game.kind === 'ring' ? 'Every number is right, but the pipe must be one closed ring.' : 'Every number is right, but the pipe must be one run from the tap to the water butt.');
 }
 // A tap lays pipe on the nearest line, a second marks it empty, a third clears it.
 function cycle(k) {

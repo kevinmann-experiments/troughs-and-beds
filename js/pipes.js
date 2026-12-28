@@ -199,7 +199,11 @@ const state = (p, lines) => { const st = new Int8Array(p.L.E).fill(2); for (cons
 // lines is { 'h2,3': 1 for pipe or 2 for a "no pipe" mark }.
 export function checkPipes(p, lines) {
   const st = state(p, lines);
-  return { done: valid(p.L, p.grid, p.pe, st), numbers: p.L.cellEdges.every((c, i) => p.grid[i] < 0 || c.filter((e) => st[e] === 1).length === p.grid[i]) };
+  // whole: the pipe laid is one closed ring, or one run from tap to butt, whatever the numbers say.
+  const on = st.map((v) => (v === 1 ? 1 : 0)), n = on.reduce((a, b) => a + b, 0), deg = (v) => p.L.vertEdges[v].filter((e) => on[e]).length;
+  let whole = n > 0 && p.L.vertEdges.every((_, v) => { const d = deg(v); return p.pe?.includes(v) ? d === 1 : d === 0 || d === 2; });
+  if (whole) { const t = trace(p.L, on, p.pe); whole = p.pe ? t.pts.length === n + 1 && t.pts.at(-1) === p.pe[1] : t.closed && t.pts.length === n; }
+  return { done: valid(p.L, p.grid, p.pe, st), numbers: p.L.cellEdges.every((c, i) => p.grid[i] < 0 || c.filter((e) => st[e] === 1).length === p.grid[i]), whole };
 }
 export function routeOf(p, lines) {
   const st = state(p, lines), { pts, closed } = trace(p.L, st.map((v) => (v === 1 ? 1 : 0)), p.pe);
