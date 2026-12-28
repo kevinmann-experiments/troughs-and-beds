@@ -1,9 +1,9 @@
 import { PUZZLES } from './puzzles.js';
 import { generate, partition, rng, clueFor, overlaps, sameRect, hint } from './engine.js';
 import { PLANTS, plantFor, plantKey, paintIcon } from './flora.js';
-import { Scene, still, stillPipes, calm } from './scene.js';
-import { PIPES } from './pipework.js';
-import { unpackPipes, checkPipes, routeOf, watered, hintPipes } from './pipes.js';
+import { Scene, still, stillPipes, demoPipes, calm } from './scene.js';
+import { PIPES, PIPE_SEASONS } from './pipework.js';
+import { unpackPipes, makePipes, checkPipes, routeOf, watered, hintPipes } from './pipes.js';
 import { sound, play, buzz } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
@@ -29,7 +29,8 @@ const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1
 const seasonNow = () => (nextUp() || 'spring-1').split('-')[0];
 function patch(route) {
   let m = route.match(/^(ring|run)-(\d+)$/);
-  if (m && PIPES[m[1]][m[2] - 1]) return { id: route, season: 'pipes', pipes: true, kind: m[1], name: `${title(m[1])} ${m[2]}`, puzzle: unpackPipes(PIPES[m[1]][m[2] - 1]) };
+  const place = m && PIPES[m[1]][m[2] - 1] && pipePlace(m[2]);
+  if (place) return { id: route, season: 'pipes', pipes: true, kind: m[1], name: `${title(place[0])} ${m[1]} ${place[1]}`, puzzle: unpackPipes(PIPES[m[1]][m[2] - 1]) };
   m = route.match(/^(spring|summer|autumn|winter)-(\d+)$/);
   if (m && PUZZLES[m[1]][m[2] - 1]) return { id: route, season: m[1], name: `${title(m[1])} ${m[2]}`, puzzle: unpack(PUZZLES[m[1]][m[2] - 1]) };
   if (route === 'today') {
@@ -85,19 +86,24 @@ function beds(s, next) {
     all.slice(open * GROUP, (open + 1) * GROUP).map((p, k) => { const i = open * GROUP + k + 1, id = `${s}-${i}`;
       return `<a class="patch${id === next ? ' now' : ''}${id === grew ? ' grew' : ''}" href="#${id}" aria-label="${title(s)} ${i}, ${p[0]} by ${p[1]}${grown(id) ? ', in bloom' : ''}"><canvas data-id="${id}" aria-hidden="true"></canvas><span>${i}</span></a>`; }).join('') + '</div>';
 }
-// Troughs: Ring and Run patches share one section.
-const pipeIds = ['ring', 'run'].flatMap((k) => PIPES[k].map((_, i) => `${k}-${i + 1}`));
+// Troughs: rings and runs each have four seasons. A patch is saved as ring-7 or run-31; PIPE_SEASONS says where it is shown.
+const KINDS = ['ring', 'run'];
+const pipeIds = KINDS.flatMap((k) => SEASONS.flatMap((s) => PIPE_SEASONS[s].map((n) => `${k}-${n}`)));
+const pipePlace = (n) => { for (const s of SEASONS) { const i = PIPE_SEASONS[s].indexOf(+n); if (i >= 0) return [s, i + 1]; } return null; };
 const allPipe = (puzzle) => Object.fromEntries([...puzzle.solution].map((k) => [k, 1]));
-const pipeGroup = (id) => `${id.split('-')[0]}:${Math.floor((id.split('-')[1] - 1) / GROUP)}`;
 function pipeBeds() {
-  const n = pipeIds.filter(grown).length, first = pipeIds.find((id) => !grown(id)) || 'ring-1';
-  const open = shown.pipes = (grew && pipeIds.includes(grew) && pipeGroup(grew)) || shown.pipes || pipeGroup(first), [kind, g] = open.split(':');
-  const groups = ['ring', 'run'].flatMap((k) => Array.from({ length: Math.ceil(PIPES[k].length / GROUP) }, (_, i) => [k, i]));
-  return `<h2 id="h-pipes">Rings and runs</h2><p>Lay the watering pipe along the lines. Each number counts the sides of its square that the pipe runs along. A ring closes on itself. A run goes from the tap to the water butt.${n ? ` ${n} of ${pipeIds.length} laid.` : ''}</p><div class="groups" role="group" aria-label="Troughs patches">` +
-    groups.map(([k, i]) => { const from = i * GROUP + 1, to = Math.min(PIPES[k].length, from + GROUP - 1), full = PIPES[k].slice(from - 1, to).every((_, j) => grown(`${k}-${from + j}`));
-      return `<button data-pipes="${k}:${i}" aria-pressed="${open === `${k}:${i}`}"${full ? ` aria-label="${title(k)} ${from} to ${to}, all watered"` : ''}>${title(k)} ${from}–${to}${full ? '<canvas width="40" height="40" data-plant="3" aria-hidden="true"></canvas>' : ''}</button>`; }).join('') + '</div><div class="patches">' +
-    PIPES[kind].slice(g * GROUP, (+g + 1) * GROUP).map((p, j) => { const i = g * GROUP + j + 1, id = `${kind}-${i}`;
-      return `<a class="patch${id === grew ? ' grew' : ''}" href="#${id}" aria-label="${title(kind)} ${i}, ${p[0]} by ${p[1]}${grown(id) ? ', watered' : ''}"><canvas data-id="${id}" aria-hidden="true"></canvas><span>${i}</span></a>`; }).join('') + '</div>';
+  if (grew && pipeIds.includes(grew)) shown.kind = grew.split('-')[0];
+  const kind = (shown.kind ||= (pipeIds.find((id) => !grown(id)) || 'ring-1').split('-')[0]), of = (k) => `${pipeIds.filter((id) => id.startsWith(k) && grown(id)).length} of ${PIPE_SEASONS.spring.length + PIPE_SEASONS.summer.length + PIPE_SEASONS.autumn.length + PIPE_SEASONS.winter.length}`;
+  return `<section class="season pipes" aria-labelledby="h-pipes"><h2 id="h-pipes">Rings and runs</h2><p>Lay the watering pipe along the lines. Each number counts the sides of its square that the pipe runs along. A ring closes on itself. A run goes from the tap to the water butt.</p><div class="groups kinds" role="group" aria-label="Kind of patch">` +
+    KINDS.map((k) => `<button data-kind="${k}" aria-pressed="${k === kind}">${title(k)}s<small>${of(k)}</small></button>`).join('') + '</div></section>' +
+    SEASONS.map((s) => { const list = PIPE_SEASONS[s], ids = list.map((n) => `${kind}-${n}`), n = ids.filter(grown).length, groups = Math.ceil(list.length / GROUP), key = `${kind}/${s}`;
+      const at = grew && ids.includes(grew) ? ids.indexOf(grew) : shown[key] !== undefined ? shown[key] * GROUP : Math.max(0, ids.findIndex((id) => !grown(id))), open = shown[key] = Math.floor(at / GROUP);
+      const a = PIPES[kind][list[0] - 1], z = PIPES[kind][list.at(-1) - 1], words = n === list.length ? `All ${n} patches watered.` : n ? `${n} of ${list.length} patches watered.` : `${list.length} patches, ${a[0]} by ${a[1]} up to ${z[0]} by ${z[1]}.`;
+      return `<section class="season ${s}" aria-labelledby="h-${kind}-${s}"><h2 id="h-${kind}-${s}">${title(s)}</h2><p>${words}</p>` +
+        (groups > 1 ? `<div class="groups" role="group" aria-label="${title(s)} ${kind}s">` + Array.from({ length: groups }, (_, g) => { const from = g * GROUP + 1, to = Math.min(list.length, from + GROUP - 1), full = ids.slice(from - 1, to).every(grown);
+          return `<button data-pgroup="${key}:${g}" aria-pressed="${g === open}"${full ? ` aria-label="${from} to ${to}, all watered"` : ''}>${from}–${to}${full ? '<canvas width="40" height="40" data-plant="3" aria-hidden="true"></canvas>' : ''}</button>`; }).join('') + '</div>' : '') +
+        '<div class="patches">' + ids.slice(open * GROUP, (open + 1) * GROUP).map((id, j) => { const i = open * GROUP + j + 1, p = PIPES[kind][list[i - 1] - 1];
+          return `<a class="patch${id === grew ? ' grew' : ''}" href="#${id}" aria-label="${title(s)} ${kind} ${i}, ${p[0]} by ${p[1]}${grown(id) ? ', watered' : ''}"><canvas data-id="${id}" aria-hidden="true"></canvas><span>${i}</span></a>`; }).join('') + '</div></section>'; }).join('');
 }
 function watch(root) { root.querySelectorAll('.patch canvas').forEach((c) => look.observe(c)); root.querySelectorAll('.groups canvas').forEach(paintIcon); }
 function showHome(page = 'menu', returning = false) {
@@ -180,6 +186,19 @@ function showWon(again) {
   $('won').innerHTML = R.slice(0, 2).map((r) => `<li>${ribbon(r)}<span><small>New rosette</small><b>${r.name}</b></span></li>`).join('') + (R.length > 2 ? `<li><span>and ${plural(R.length - 2, 'more rosette')} in Your garden</span></li>` : '');
   $('won').querySelectorAll('canvas').forEach(paintIcon);
 }
+// How to play opens by itself the first time each kind of patch is played: beds, ring or run.
+function teach(mode) {
+  const taught = (store.taught ||= {});
+  if (taught[mode]) return;
+  taught[mode] = 1; keep();
+  const run = game; setTimeout(() => { if (game === run && !game.over && !document.querySelector('dialog[open]')) ACT.help(); }, 450);
+}
+// Resets ask first.
+let sure = null;
+function ask(titleText, what, yes, run) {
+  sure = run; $('sure-title').textContent = titleText; $('sure-what').textContent = what; $('sure').querySelector('[data-act=sureYes]').textContent = yes;
+  $('sure').showModal();
+}
 // The award: each new rosette is presented on its own, one after another.
 let awards = [];
 function award() {
@@ -231,7 +250,8 @@ function statsHTML() {
     '<h3>Flower beds</h3><ul class="rows">' + SEASONS.map((s) => row(title(s), PUZZLES[s].map((_, i) => `${s}-${i + 1}`), 'beds/h-' + s)).join('') + '</ul>' +
     '<h3>Troughs</h3><ul class="rows">' + ['ring', 'run'].map((k) => row(title(k) + 's', pipeIds.filter((id) => id.startsWith(k)), 'troughs/h-pipes/' + k)).join('') + '</ul>' +
     (favs.length ? '<h3>Most planted</h3><ul class="favs">' + favs.map(([k, n]) => `<li><canvas width="88" height="88" data-plant="${k}" aria-hidden="true"></canvas>${plantFor(+k).name}, ${n}</li>`).join('') + '</ul>' : '') +
-    (t.quickBed || t.quickPipe ? '<h3>Quickest</h3><p>' + [t.quickBed, t.quickPipe].filter(Boolean).map((id) => `${patch(id).name} in ${took(store.done[id])}.`).join(' ') + '</p>' : '');
+    (t.quickBed || t.quickPipe ? '<h3>Quickest</h3><p>' + [t.quickBed, t.quickPipe].filter(Boolean).map((id) => `${patch(id).name} in ${took(store.done[id])}.`).join(' ') + '</p>' : '') +
+    '<h3>Start again</h3><p>These clear what is saved on this device and can’t be undone.</p><div class="go" style="margin-top:16px"><button class="btn" data-act="askRosettes">Reset rosettes</button><button class="btn" data-act="askAll">Reset all progress</button></div>';
 }
 /* The menu: one list of every place in the game, reachable from any screen. */
 function menu() {
@@ -246,7 +266,7 @@ function menu() {
 }
 function goTo(place) {
   const [page, id, kind] = place.split('/');
-  if (kind) { const first = PIPES[kind].findIndex((_, i) => !grown(`${kind}-${i + 1}`)); shown.pipes = `${kind}:${Math.floor(Math.max(0, first) / GROUP)}`; }
+  if (kind) shown.kind = kind;
   jump = id || null;
   if ($('home').hidden || $('home').dataset.page !== page) { location.hash = page; return; }
   if (kind) { $('pipes-home').innerHTML = pipeBeds(); watch($('pipes-home')); }
@@ -289,7 +309,7 @@ function open(route) {
   say(game.route === 'spring-1' && !done ? `Drag across ${p.puzzle.clues[0].n} squares to plant the ${p.puzzle.clues[0].n}.` : '');
   if (done) finish(true);
   else {
-    lesson(); refresh();
+    lesson(); refresh(); teach('beds');
     if (p.puzzle.w * p.puzzle.h >= 64 && !store.planTip) { store.planTip = true; keep(); say('Bigger patches are easier with notes. Tap Plan to mark lines and squares.'); }
   }
 }
@@ -397,15 +417,27 @@ const ACT = {
   again() { delete store.saves[game.id]; const id = game.id, best = store.done[id]; delete store.done[id]; open(game.route); if (best !== undefined) store.done[id] = best; if (!$('board').matches(':focus')) board.focus({ preventScroll: true }); },
   menu() { menu(); $('menu').showModal(); },
   awardNext() { nextAward(); },
-  help() { const pipes = !!game?.pipes; $('help-beds').hidden = pipes; $('help-pipes').hidden = !pipes; $('help').showModal(); if (!pipes) drawLesson(); },
+  help() {
+    const d = $('help'), kind = game?.pipes ? game.kind : '';
+    $('help-beds').hidden = !!kind; $('help-pipes').hidden = !!game && !kind; d.dataset.kind = kind; d.toggleAttribute('data-both', !game);
+    d.showModal();
+    if (!kind) drawLesson();
+    if (!game || kind) demoPipes($('lesson-pipes'), unpackPipes(makePipes(5, 3, 'how-to-' + (kind || 'ring'), { run: kind === 'run', density: 0.7 })));
+  },
+  askRosettes() { ask('Reset rosettes?', 'Your rosettes for playing without hints, both games in a day and fresh ground are cleared. The others come from your progress, so they are presented to you again as you play. This can’t be undone.', 'Reset rosettes', () => { for (const k of ['own', 'ownBig', 'both', 'dayGames', 'freshSizes']) delete store[k]; store.rosettes = {}; }); },
+  askAll() { ask('Reset all progress?', 'Every finished patch, half-finished patch, time, streak and rosette on this device is cleared. This can’t be undone.', 'Reset everything', () => { store = { done: {}, saves: {}, fresh: {}, sound: store.sound, rosettes: {}, taught: {} }; for (const k in shown) delete shown[k]; for (const k in homeY) delete homeY[k]; }); },
+  sureNo() { $('sure').close(); },
+  sureYes() { const run = sure; sure = null; $('sure').close(); if (!run) return; run(); keep(); if (location.hash === '#garden') showHome(); else location.hash = 'garden'; },
   sound() { sound.on = store.sound = !store.sound; keep(); showSound(); if (sound.on) play.plant(4); },
 };
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]'); if (b) ACT[b.dataset.act]();
   if (e.target.closest('#menu-list a, #menu-list [data-act=help]')) $('menu').close();
   const j = e.target.closest('[data-jump]'); if (j) { e.preventDefault(); goTo(j.dataset.jump); }
-  const pg = e.target.closest('[data-pipes]');
-  if (pg) { const box = $('pipes-home'); shown.pipes = pg.dataset.pipes; box.innerHTML = pipeBeds(); watch(box); box.querySelector(`[data-pipes="${shown.pipes}"]`).focus({ preventScroll: true }); }
+  const pg = e.target.closest('[data-kind], [data-pgroup]');
+  if (pg) { const box = $('pipes-home'), sel = pg.dataset.kind ? `[data-kind="${pg.dataset.kind}"]` : `[data-pgroup="${pg.dataset.pgroup}"]`;
+    if (pg.dataset.kind) shown.kind = pg.dataset.kind; else { const [key, g] = pg.dataset.pgroup.split(':'); shown[key] = +g; }
+    box.innerHTML = pipeBeds(); watch(box); box.querySelector(sel).focus({ preventScroll: true }); }
   const t = e.target.closest('[data-group]');
   if (t) { const { season, group } = t.dataset, box = t.closest('section'); shown[season] = +group; box.innerHTML = beds(season, nextUp()); watch(box); box.querySelector(`[data-group="${group}"]`).focus({ preventScroll: true }); }
   const a = e.target.closest('a[href^="#"]');
@@ -438,7 +470,8 @@ function openPipes(p, route) {
   scene.pipes = { lines: game.lines, ends: p.puzzle.ends, nums: p.puzzle.clues, stroke: null, route: null };
   setPlan(false);
   say(done ? '' : p.kind === 'ring' ? 'Lay one ring of pipe. Each number counts the sides it runs along.' : 'Run one pipe from the tap to the water butt. Numbers count the sides it runs along.');
-  if (done) finishPipes(true); else refresh();
+  shown.kind = p.kind;
+  if (done) finishPipes(true); else { refresh(); teach(p.kind); }
 }
 function pipeChange(lines) {
   clock();
@@ -678,7 +711,7 @@ board.addEventListener('keydown', (e) => {
 /* Garden on the home screen */
 $('herobed').addEventListener('pointermove', (e) => { const b = $('herobed').getBoundingClientRect(); hero.ruffle(e.clientX - b.left, e.clientY - b.top, e.movementX); });
 if (!('closedBy' in HTMLDialogElement.prototype)) {
-  for (const d of [$('help'), $('menu')]) { const outside = (e) => { const r = d.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
+  for (const d of [$('help'), $('menu'), $('sure')]) { const outside = (e) => { const r = d.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
   let down = false; d.addEventListener('pointerdown', (e) => { down = outside(e); }); d.addEventListener('pointerup', (e) => { if (down && outside(e)) d.close(); }); }
 }
 
@@ -699,6 +732,8 @@ let settle; addEventListener('resize', () => { clearTimeout(settle); settle = se
 $('plants').innerHTML = Object.entries(PLANTS).map(([n, p]) => `<li><canvas width="192" height="312" data-plant="${n}" data-stem="1" aria-hidden="true"></canvas><b>${n}${n === '14' ? '+' : ''}</b>${p.name}</li>`).join('');
 $('plants').querySelectorAll('canvas').forEach(paintIcon);
 
+// Anyone who has already finished a kind of patch needs no lesson in it.
+if (!store.taught) store.taught = Object.fromEntries([['beds', Object.keys(store.done).some((k) => !/^(ring|run)-/.test(k))], ['ring', Object.keys(store.done).some((k) => k.startsWith('ring-'))], ['run', Object.keys(store.done).some((k) => k.startsWith('run-'))]].filter(([, v]) => v).map(([k]) => [k, 1]));
 // Anyone arriving with progress already has those rosettes; only new ones are announced.
 if (!store.rosettes) store.rosettes = Object.fromEntries(rosettes().filter((r) => r.got).map((r) => [r.id, 1]));
 function start(old) {

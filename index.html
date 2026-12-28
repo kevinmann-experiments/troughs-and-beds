@@ -65,7 +65,7 @@
   <section id="games" aria-labelledby="h-games"></section>
   <div class="bed"><canvas id="herobed" aria-hidden="true"></canvas></div>
   <div id="seasons"></div>
-  <section class="season pipes" id="pipes-home" aria-labelledby="h-pipes"></section>
+  <div id="pipes-home"></div>
   <section class="more">
     <h2 id="h-fresh">Fresh ground</h2>
     <p>A new patch every time, for when the seasons aren’t enough.</p>
@@ -130,9 +130,17 @@
   </div>
 </dialog>
 
+<dialog id="sure" closedby="any" aria-labelledby="sure-title">
+  <h1 id="sure-title"></h1>
+  <p id="sure-what"></p>
+  <button class="btn main" data-act="sureYes"></button>
+  <button class="btn" data-act="sureNo" autofocus>Cancel</button>
+</dialog>
+
 <dialog id="help" closedby="any" aria-labelledby="help-title">
   <h1 id="help-title">How to play</h1>
   <div id="help-beds">
+  <h2>Flower beds</h2>
   <canvas id="lesson" width="640" height="300" aria-hidden="true"></canvas>
   <p>Split the whole patch into rectangles. Each one holds exactly one number and covers that many squares.</p>
   <dl>
@@ -144,14 +152,16 @@
   <p>Every patch has one answer, and you never need to guess.</p>
   </div>
   <div id="help-pipes" hidden>
+  <h2>Troughs</h2>
+  <canvas id="lesson-pipes" width="640" height="300" aria-hidden="true"></canvas>
   <p>Lay one watering pipe along the lines, with no branches or crossings. Each number counts how many sides of its square the pipe runs along.</p>
   <dl>
-    <div><dt>Ring</dt><dd>The pipe closes on itself.</dd></div>
-    <div><dt>Run</dt><dd>The pipe goes from the tap to the water butt.</dd></div>
+    <div data-only="ring"><dt>Ring</dt><dd>The pipe closes on itself, like the one above.</dd></div>
+    <div data-only="run"><dt>Run</dt><dd>The pipe goes from the brass tap to the green water butt.</dd></div>
     <div><dt>Lay</dt><dd>Drag along the lines, or tap a line.</dd></div>
     <div><dt>Mark</dt><dd>Tap a pipe again to mark that line as empty. A third tap clears it.</dd></div>
   </dl>
-  <p>Every patch has one answer.</p>
+  <p>Every patch has one answer. Nothing tells you a line is wrong unless you ask for a hint.</p>
   </div>
   <form method="dialog"><button class="btn main" autofocus>Got it</button></form>
 </dialog>

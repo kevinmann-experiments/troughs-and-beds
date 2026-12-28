@@ -296,7 +296,7 @@ export class Scene {
         const laid = [`h${c.x},${c.y}`, `h${c.x},${c.y + 1}`, `v${c.x},${c.y}`, `v${c.x + 1},${c.y}`].filter((k) => lines[k] === 1).length, [px, py] = this.at(c.x + 0.5, c.y + 0.5);
         g.globalAlpha = this.tags * (laid === c.n ? 0.42 : 1);
         g.fillStyle = 'rgba(20,6,4,.6)'; g.fillText(c.n, px + S * 0.02, py + S * 0.07);
-        g.fillStyle = laid > c.n ? '#ff8f78' : '#fff6e4'; g.fillText(c.n, px, py + S * 0.04);
+        g.fillStyle = '#fff6e4'; g.fillText(c.n, px, py + S * 0.04); // a number fades once it has its count, but nothing marks a mistake
       }
       g.globalAlpha = 1;
     }
@@ -445,6 +445,13 @@ export function still(canvas, puzzle, rects, bloomed, season) {
   s.draw(performance.now());
 }
 
+// A solved example, seen from above with its numbers, for How to play.
+export function demoPipes(canvas, puzzle) {
+  const s = new Scene(canvas, { still: true, season: 'pipes' });
+  s.setPuzzle({ w: puzzle.w, h: puzzle.h, clues: [], plots: [] });
+  s.pipes = { lines: Object.fromEntries([...puzzle.solution].map((k) => [k, 1])), ends: puzzle.ends, nums: puzzle.clues, stroke: null, route: null };
+  s.draw(performance.now());
+}
 // One finished frame of a Pipework patch. plants is the watered squares once it is done.
 export function stillPipes(canvas, puzzle, pipes, plants) {
   const s = new Scene(canvas, { still: true, season: 'pipes' });

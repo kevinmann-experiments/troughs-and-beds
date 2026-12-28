@@ -67,7 +67,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 #home:not([data-page=menu]) > :is(.hero, #games, .bed), #home:not([data-page=beds]) > :is(#seasons, .more, .guide), #home:not([data-page=troughs]) > #pipes-home, #home:not([data-page=stats]) > #stats, #home[data-page=menu] > .sub { display: none; }
 .sub { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--ground); padding: max(12px, env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) 0 max(14px, env(safe-area-inset-left, 0px)); }
 .sub h1 { flex: 1; text-align: center; font-size: 29px; }
-#home .sub + section, #home .sub ~ #seasons > section:first-child, #home #stats { padding-top: clamp(28px, 5vw, 56px); }
+#home .sub + section, #home .sub ~ #seasons > section:first-child, #home #pipes-home > section:first-child, #home #stats { padding-top: clamp(28px, 5vw, 56px); }
 #home #games { padding-top: 6px; padding-bottom: clamp(20px, 4vw, 44px); }
 #home #games h2 { font-size: clamp(26px, 4vw, 36px); text-align: center; }
 .hero { padding-bottom: 26px; }
@@ -229,3 +229,16 @@ dialog .btn { width: 100%; margin-top: 18px; }
 @keyframes turn { to { rotate: 360deg; } }
 @keyframes glint { 0% { left: -60%; } 38%, 100% { left: 130%; } }
 @keyframes fling { 0% { opacity: 0; transform: translate(0, 0) rotate(0) scale(.3); } 8% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(1); } }
+
+/* Troughs: rings or runs, then a season each */
+#home #pipes-home > section:first-child { padding-bottom: clamp(26px, 4vw, 44px); }
+.groups.kinds button { min-height: 52px; padding: 8px 22px; border-radius: 26px; font-size: 17px; gap: 10px; }
+.groups.kinds small { font-size: 14px; font-weight: 500; opacity: .8; }
+/* How to play, for one game or both */
+#help h2 { display: none; font: 900 26px/1.1 var(--show); margin-top: 18px; }
+#help[data-both] h2 { display: block; }
+#help[data-kind=ring] [data-only=run], #help[data-kind=run] [data-only=ring] { display: none; }
+#sure p { margin-top: 10px; }
+#sure h1 { font-size: 32px; line-height: 1.05; }
+#play.pipes #name { font-size: 24px; white-space: nowrap; }
+@media (max-width: 360px) { #play.pipes #name { font-size: 19px; } }
