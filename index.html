@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Troughs and Beds</title>
-<meta name="claude:search" content="Troughs and Beds is a garden-themed Shikaku puzzle game, also known as Rectangles or Divide by Box. Drag across the soil to split each patch into rectangles that hold one number and that many squares. Each plot size grows its own flower, and a finished patch tips up and blooms. It has 240 patches over four coloured seasons, a daily patch, hints, undo and planning notes, and suits phones and tablets.">
+<meta name="claude:search" content="Troughs and Beds is a garden-themed Shikaku puzzle game, also known as Rectangles or Divide by Box. Drag across the soil to split each patch into rectangles that hold one number and that many squares. Each plot size grows its own flower, and a finished patch tips up and blooms. It has 240 patches over four coloured seasons, a daily patch, hints, undo and planning notes. A second mode, Pipework, is a Slitherlink loop and path puzzle about laying a watering pipe. It suits phones and tablets.">
 <meta name="description" content="A Shikaku puzzle game that flowers when you solve it.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f4b9c8">
@@ -58,6 +58,7 @@
     <canvas id="herobed" aria-hidden="true"></canvas>
   </header>
   <div id="seasons"></div>
+  <section class="season pipes" id="pipes-home" aria-labelledby="h-pipes"></section>
   <section class="more">
     <h2>Fresh ground</h2>
     <p>A new patch every time, for when the seasons aren’t enough.</p>
@@ -80,7 +81,7 @@
     <canvas id="board" tabindex="0" role="application" aria-label="Puzzle patch" aria-describedby="keys"></canvas>
     <div id="count" aria-hidden="true" hidden><b></b><span></span></div>
   </div>
-  <p id="keys" class="sr">Arrow keys move around the patch. Press Enter to set one corner, move, and press Enter again to plant. Delete lifts a plot. Escape cancels. On bigger patches, P turns Plan on or off. While planning, Enter drops a pebble and Shift with an arrow key lays string on that side of the square.</p>
+  <p id="keys" class="sr">Arrow keys move around the patch. Press Enter to set one corner, move, and press Enter again to plant. Delete lifts a plot. Escape cancels. On bigger patches, P turns Plan on or off. While planning, Enter drops a pebble and Shift with an arrow key lays string on that side of the square. In Pipework, Shift with an arrow key lays pipe on that side of the square, again marks it empty, and a third time clears it.</p>
   <p id="say" role="status"></p>
   <div class="foot">
     <div id="working">
@@ -104,6 +105,7 @@
 
 <dialog id="help" closedby="any" aria-labelledby="help-title">
   <h1 id="help-title">How to play</h1>
+  <div id="help-beds">
   <canvas id="lesson" width="640" height="300" aria-hidden="true"></canvas>
   <p>Split the whole patch into rectangles. Each one holds exactly one number and covers that many squares.</p>
   <dl>
@@ -113,6 +115,17 @@
     <div><dt>Plan</dt><dd>On bigger patches, tap Plan to make notes. Drag along a line to lay string where a plot ends. Tap a square to drop a pebble.</dd></div>
   </dl>
   <p>Every patch has one answer, and you never need to guess.</p>
+  </div>
+  <div id="help-pipes" hidden>
+  <p>Lay one watering pipe along the lines, with no branches or crossings. Each number counts how many sides of its square the pipe runs along.</p>
+  <dl>
+    <div><dt>Ring</dt><dd>The pipe closes on itself.</dd></div>
+    <div><dt>Run</dt><dd>The pipe goes from the tap to the water butt.</dd></div>
+    <div><dt>Lay</dt><dd>Drag along the lines, or tap a line.</dd></div>
+    <div><dt>Mark</dt><dd>Tap a pipe again to mark that line as empty. A third tap clears it.</dd></div>
+  </dl>
+  <p>Every patch has one answer.</p>
+  </div>
   <form method="dialog"><button class="btn main" autofocus>Got it</button></form>
 </dialog>
 <script type="module" src="js/app.js"></script>

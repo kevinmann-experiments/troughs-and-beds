@@ -10,19 +10,19 @@ const outCubic = (t) => 1 - (1 - clamp(t)) ** 3;
 const outBack = (t, s = 1.5) => { t = clamp(t) - 1; return 1 + (s + 1) * t ** 3 + s * t ** 2; };
 const TILT = 0.86;
 export const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const DRIFT = { spring: ['#ffd3df', '#fff', '#f7a9c0'], summer: ['#fff4b8', '#fff', '#ffd76b'], autumn: ['#d9542b', '#f0a02c', '#a8323a'], winter: ['#ffffff', '#eef3ff', '#dfe8ff'] };
+const DRIFT = { spring: ['#ffd3df', '#fff', '#f7a9c0'], summer: ['#fff4b8', '#fff', '#ffd76b'], autumn: ['#d9542b', '#f0a02c', '#a8323a'], winter: ['#ffffff', '#eef3ff', '#dfe8ff'], pipes: ['#c9f1ff', '#ffffff', '#93dcf5'] };
 
 export class Scene {
   constructor(canvas, { still = false, kerb = true, season = 'spring' } = {}) {
     Object.assign(this, { canvas, still, kerb, season, g: canvas.getContext('2d'), plots: [], ghosts: [], tilt: 0, tiltTo: 0, bloomAt: Infinity,
-      preview: null, notes: [], stroke: null, plan: false, anchor: null, cursor: null, flash: null, demo: null, drift: [], flies: [], windUntil: 0, tags: 1, frame: 0, raf: 0, cover: 0 });
+      preview: null, notes: [], stroke: null, plan: false, pipes: null, anchor: null, cursor: null, flash: null, demo: null, drift: [], flies: [], windUntil: 0, tags: 1, frame: 0, raf: 0, cover: 0 });
     this.tick = this.tick.bind(this);
   }
   setPuzzle(p) {
     this.puzzle = p; this.plots = []; this.ghosts = []; this.drift = []; this.flies = [];
     this.tilt = this.tiltTo = 0; this.bloomAt = Infinity; this.tags = 1; this.soil = null;
     this.preview = this.anchor = this.flash = this.demo = this.cursor = this.stroke = null;
-    this.notes = []; this.plan = false;
+    this.notes = []; this.plan = false; this.pipes = null;
     this.resize();
   }
   // Match the plots on screen to the game state, animating the difference.
@@ -35,11 +35,12 @@ export class Scene {
     this.poke();
   }
   makePlot(r, born, from) {
-    const clue = clueFor(this.puzzle, r), n = r.w * r.h, plot = { ...r, n, clue, born, plants: [] };
+    // Pipework plants straight into the soil: { plant: size } picks the flower.
+    const clue = r.plant ? 0 : clueFor(this.puzzle, r), n = r.plant || r.w * r.h, plot = { ...r, n, clue, born, bare: !!r.plant, plants: [] };
     if (clue === -1) return plot;
-    const sp = plantFor(n), rand = rng(`${r.x},${r.y},${r.w},${r.h}`), m = 0.25;
+    const sp = plantFor(n), rand = rng(`${r.x},${r.y},${r.w},${r.h}`), m = r.plant ? 0.12 : 0.25;
     const slim = Math.min(r.w, r.h) === 1;
-    plot.lift = slim ? 0.34 : 0.17;
+    plot.lift = plot.bare ? 0.02 : slim ? 0.34 : 0.17;
     const total = Math.round(n * sp.per * 1.55), first = n * sp.per, pts = [];
     for (let i = 0; i < total; i++) {
       let best = null, far = -1;
@@ -127,6 +128,7 @@ export class Scene {
     for (const p of this.ghosts) { g.globalAlpha = 1 - (now - p.gone) / 170; this.box(p, now, 1); this.plants(p, now, 1 - (now - p.gone) / 170); g.globalAlpha = 1; }
     for (const p of this.plots) this.box(p, now);
     if (this.kerb) this.nearKerb();
+    if (this.pipes) this.pipework(now);
     for (const p of this.plots) if (this.tilt < 0.05) this.plants(p, now);
     if (this.tilt >= 0.05) this.allPlants(now);
     if (this.plan || this.notes.length || this.stroke) this.planning();
@@ -191,6 +193,7 @@ export class Scene {
 
   // A trough (one square wide, galvanised) or a bed (wider, oak-edged).
   box(p, now, gone) {
+    if (p.bare) return;
     const { g, S } = this, s = Math.sin(this.tilt);
     const t = gone || calm.matches ? 1 : outBack((now - p.born) / 300, 1.1);
     if (p.clue === -1) { this.string(p, gone ? 0.6 : 0.85); return; }
@@ -279,6 +282,55 @@ export class Scene {
       g.globalAlpha = 1;
     });
   }
+  // Pipework. this.pipes = { lines: { 'h2,3': 1 pipe | 2 "no pipe" mark }, nums: [{x, y, n}],
+  // ends: the tap and water butt of a run, stroke: the drag in progress, route: set once finished }.
+  pipework(now) {
+    const { g, S, puzzle: { w, h }, pipes } = this, { lines, stroke, ends, nums, route } = pipes;
+    const span = (k) => { const [x, y] = k.slice(1).split(',').map(Number); return k[0] === 'h' ? [x, y, x + 1, y] : [x, y, x, y + 1]; };
+    if (this.tags > 0) {
+      g.fillStyle = '#fff1d6'; g.globalAlpha = this.tags * 0.8;
+      for (let y = 0; y <= h; y++) for (let x = 0; x <= w; x++) { const [px, py] = this.at(x, y); g.beginPath(); g.arc(px, py, Math.max(1.7, S * 0.05), 0, 7); g.fill(); }
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${S * 0.52}px "Albert Sans", system-ui, sans-serif`;
+      for (const c of nums) {
+        const laid = [`h${c.x},${c.y}`, `h${c.x},${c.y + 1}`, `v${c.x},${c.y}`, `v${c.x + 1},${c.y}`].filter((k) => lines[k] === 1).length, [px, py] = this.at(c.x + 0.5, c.y + 0.5);
+        g.globalAlpha = this.tags * (laid === c.n ? 0.42 : 1);
+        g.fillStyle = 'rgba(20,6,4,.6)'; g.fillText(c.n, px + S * 0.02, py + S * 0.07);
+        g.fillStyle = laid > c.n ? '#ff8f78' : '#fff6e4'; g.fillText(c.n, px, py + S * 0.04);
+      }
+      g.globalAlpha = 1;
+    }
+    const layer = (keys, width, color, dy = 0) => {
+      g.strokeStyle = color; g.lineWidth = width; g.beginPath();
+      for (const k of keys) { const [a, b, c, d] = span(k), [x0, y0] = this.at(a, b), [x1, y1] = this.at(c, d); g.moveTo(x0, y0 + dy); g.lineTo(x1, y1 + dy); }
+      g.stroke();
+    };
+    const going = stroke?.erase ? stroke.segs : [], fresh = stroke && !stroke.erase ? stroke.segs : [];
+    const laid = [...new Set([...Object.keys(lines).filter((k) => lines[k] === 1 && !going.includes(k)), ...fresh])];
+    g.lineCap = g.lineJoin = 'round';
+    layer(laid, S * 0.25, 'rgba(22,8,4,.62)', S * 0.02); // the trench
+    layer(laid, S * 0.14, '#1b8fa6'); layer(laid, S * 0.045, '#9be7f1', -S * 0.032);
+    if (going.length) { g.globalAlpha = 0.3; layer(going, S * 0.14, '#1b8fa6'); g.globalAlpha = 1; }
+    const r = S * 0.085;
+    g.strokeStyle = 'rgba(255,241,214,.8)'; g.lineWidth = Math.max(1.4, S * 0.035); g.beginPath();
+    for (const k in lines) if (lines[k] === 2 && !fresh.includes(k)) { const [a, b, c, d] = span(k), [x, y] = this.at((a + c) / 2, (b + d) / 2); g.moveTo(x - r, y - r); g.lineTo(x + r, y + r); g.moveTo(x + r, y - r); g.lineTo(x - r, y + r); }
+    g.stroke();
+    if (route && now > this.bloomAt && this.wind > 0) { // water on its way round
+      g.globalAlpha = Math.min(1, this.wind * 2); g.strokeStyle = '#effcff'; g.lineWidth = S * 0.055;
+      g.setLineDash([S * 0.16, S * 0.36]); g.lineDashOffset = -now / 24; g.beginPath();
+      route.pts.forEach(([x, y], i) => { const [px, py] = this.at(x, y); i ? g.lineTo(px, py) : g.moveTo(px, py); });
+      if (route.closed) g.closePath();
+      g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+    }
+    g.lineCap = g.lineJoin = 'butt';
+    if (ends) ends.forEach(([x, y], i) => {
+      const [px, py] = this.at(x, y), q = Math.max(S * 0.27, 7);
+      g.fillStyle = 'rgba(16,4,4,.45)'; g.beginPath(); g.arc(px + q * 0.15, py + q * 0.3, q, 0, 7); g.fill();
+      g.fillStyle = i ? '#1d4f3b' : '#8a6a1e'; g.beginPath(); g.arc(px, py, q, 0, 7); g.fill();
+      g.fillStyle = i ? '#2f7a58' : '#ecd078'; g.beginPath(); g.arc(px, py, q * 0.8, 0, 7); g.fill();
+      if (i) { g.fillStyle = '#86d9f2'; g.beginPath(); g.arc(px, py, q * 0.55, 0, 7); g.fill(); g.fillStyle = '#d9f6ff'; g.beginPath(); g.ellipse(px - q * 0.15, py - q * 0.18, q * 0.22, q * 0.1, -0.5, 0, 7); g.fill(); } // water butt, seen from above
+      else { g.strokeStyle = '#7a5a14'; g.lineWidth = q * 0.28; g.lineCap = 'round'; g.beginPath(); g.moveTo(px - q * 0.5, py); g.lineTo(px + q * 0.5, py); g.moveTo(px, py - q * 0.5); g.lineTo(px, py + q * 0.5); g.stroke(); g.lineCap = 'butt'; g.fillStyle = '#c4443c'; g.beginPath(); g.arc(px, py, q * 0.2, 0, 7); g.fill(); } // tap handle
+    });
+  }
   // The player's own notes: blue string along the lines, pebbles on squares.
   // 'h2,3' is the line above square 2,3; 'v2,3' the line to its left; 's2,3' a pebble.
   planning() {
@@ -364,7 +416,7 @@ export class Scene {
       const y = (d.y + t * d.v * 1.6) * H, x = (d.x + Math.sin(t * 0.9 + d.a) * 0.035 + t * 0.012) * W;
       if (y > H + 10) return false;
       g.save(); g.translate(x, y); g.rotate(d.a + t * 1.3); g.globalAlpha = clamp((H - y) / 90) * clamp(y / 40); g.fillStyle = d.c;
-      g.beginPath(); if (this.season === 'winter') g.arc(0, 0, d.s * 0.45, 0, 7); else g.ellipse(0, 0, d.s, d.s * (0.35 + 0.3 * Math.abs(Math.sin(t * 2 + d.a))), 0, 0, 7); g.fill(); g.restore();
+      g.beginPath(); if (this.season === 'winter' || this.season === 'pipes') g.arc(0, 0, d.s * 0.45, 0, 7); else g.ellipse(0, 0, d.s, d.s * (0.35 + 0.3 * Math.abs(Math.sin(t * 2 + d.a))), 0, 0, 7); g.fill(); g.restore();
       return true;
     });
     for (const b of this.flies) {
@@ -389,5 +441,14 @@ export function still(canvas, puzzle, rects, bloomed, season) {
   s.setPuzzle(puzzle); s.sync(rects, 0, null, true);
   s.tilt = s.tiltTo = TILT; s.tags = 0;
   if (bloomed) { s.bloomFrom = { x: 0, y: 0 }; s.bloomAt = -1e9; }
+  s.draw(performance.now());
+}
+
+// One finished frame of a Pipework patch. plants is the watered squares once it is done.
+export function stillPipes(canvas, puzzle, pipes, plants) {
+  const s = new Scene(canvas, { still: true, season: 'pipes' });
+  s.setPuzzle({ w: puzzle.w, h: puzzle.h, clues: [], plots: [] });
+  s.pipes = pipes; s.tilt = s.tiltTo = TILT; s.tags = 0;
+  if (plants) { s.sync(plants, 0, null, true); s.bloomFrom = { x: 0, y: 0 }; s.bloomAt = -1e9; }
   s.draw(performance.now());
 }

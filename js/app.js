@@ -1,7 +1,9 @@
 import { PUZZLES } from './puzzles.js';
 import { generate, partition, rng, clueFor, overlaps, sameRect, hint } from './engine.js';
 import { PLANTS, plantFor, plantKey, paintIcon } from './flora.js';
-import { Scene, still, calm } from './scene.js';
+import { Scene, still, stillPipes, calm } from './scene.js';
+import { PIPES } from './pipework.js';
+import { unpackPipes, checkPipes, routeOf, watered, hintPipes } from './pipes.js';
 import { sound, play, buzz } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
@@ -10,6 +12,7 @@ const title = (s) => s[0].toUpperCase() + s.slice(1);
 const KEY = 'troughs-and-beds';
 
 /* Saved progress: { done: {id: ms}, saves: {id: {r: plots, n: notes, ms}}, fresh: {size: seed}, last: id, sound } */
+/* Pipework saves { l: lines, ms } under ring-number and run-number. */
 /* ids are season-number, so patches may only ever be added to the end of a season. */
 let store = { done: {}, saves: {}, fresh: {}, sound: true };
 let stored = false;
@@ -23,7 +26,9 @@ const DAYS = [[9, 9], [6, 6], [6, 7], [7, 7], [7, 8], [8, 8], [8, 9]]; // Sunday
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const seasonNow = () => (nextUp() || 'spring-1').split('-')[0];
 function patch(route) {
-  let m = route.match(/^(spring|summer|autumn|winter)-(\d+)$/);
+  let m = route.match(/^(ring|run)-(\d+)$/);
+  if (m && PIPES[m[1]][m[2] - 1]) return { id: route, season: 'pipes', pipes: true, kind: m[1], name: `${title(m[1])} ${m[2]}`, puzzle: unpackPipes(PIPES[m[1]][m[2] - 1]) };
+  m = route.match(/^(spring|summer|autumn|winter)-(\d+)$/);
   if (m && PUZZLES[m[1]][m[2] - 1]) return { id: route, season: m[1], name: `${title(m[1])} ${m[2]}`, puzzle: unpack(PUZZLES[m[1]][m[2] - 1]) };
   if (route === 'today') {
     const day = dayKey(), [w, h] = DAYS[new Date().getDay()];
@@ -59,6 +64,7 @@ function plantHero() {
 const look = new IntersectionObserver((seen) => seen.forEach((e) => { if (e.isIntersecting) { look.unobserve(e.target); paintPatch(e.target); } }), { rootMargin: '300px' });
 function paintPatch(canvas) {
   const id = canvas.dataset.id, p = patch(id), done = store.done[id] !== undefined;
+  if (p.pipes) { const lines = done ? allPipe(p.puzzle) : store.saves[id]?.l || {}; stillPipes(canvas, p.puzzle, { lines, ends: p.puzzle.ends, nums: [] }, done ? watered(p.puzzle) : null); return; }
   still(canvas, p.puzzle, done ? p.puzzle.plots : store.saves[id]?.r || [], done, p.season);
 }
 // A season shows 12 patches at a time.
@@ -76,6 +82,20 @@ function beds(s, next) {
     all.slice(open * GROUP, (open + 1) * GROUP).map((p, k) => { const i = open * GROUP + k + 1, id = `${s}-${i}`;
       return `<a class="patch${id === next ? ' now' : ''}${id === grew ? ' grew' : ''}" href="#${id}" aria-label="${title(s)} ${i}, ${p[0]} by ${p[1]}${grown(id) ? ', in bloom' : ''}"><canvas data-id="${id}" aria-hidden="true"></canvas><span>${i}</span></a>`; }).join('') + '</div>';
 }
+// Pipework: Ring and Run patches share one section.
+const pipeIds = ['ring', 'run'].flatMap((k) => PIPES[k].map((_, i) => `${k}-${i + 1}`));
+const allPipe = (puzzle) => Object.fromEntries([...puzzle.solution].map((k) => [k, 1]));
+const pipeGroup = (id) => `${id.split('-')[0]}:${Math.floor((id.split('-')[1] - 1) / GROUP)}`;
+function pipeBeds() {
+  const n = pipeIds.filter(grown).length, first = pipeIds.find((id) => !grown(id)) || 'ring-1';
+  const open = shown.pipes = (grew && pipeIds.includes(grew) && pipeGroup(grew)) || shown.pipes || pipeGroup(first), [kind, g] = open.split(':');
+  const groups = ['ring', 'run'].flatMap((k) => Array.from({ length: Math.ceil(PIPES[k].length / GROUP) }, (_, i) => [k, i]));
+  return `<h2 id="h-pipes">Pipework</h2><p>Lay the watering pipe along the lines. Each number counts the sides of its square that the pipe runs along. A ring closes on itself. A run goes from the tap to the water butt.${n ? ` ${n} of ${pipeIds.length} laid.` : ''}</p><div class="groups" role="group" aria-label="Pipework patches">` +
+    groups.map(([k, i]) => { const from = i * GROUP + 1, to = Math.min(PIPES[k].length, from + GROUP - 1), full = PIPES[k].slice(from - 1, to).every((_, j) => grown(`${k}-${from + j}`));
+      return `<button data-pipes="${k}:${i}" aria-pressed="${open === `${k}:${i}`}"${full ? ` aria-label="${title(k)} ${from} to ${to}, all watered"` : ''}>${title(k)} ${from}–${to}${full ? '<canvas width="40" height="40" data-plant="3" aria-hidden="true"></canvas>' : ''}</button>`; }).join('') + '</div><div class="patches">' +
+    PIPES[kind].slice(g * GROUP, (+g + 1) * GROUP).map((p, j) => { const i = g * GROUP + j + 1, id = `${kind}-${i}`;
+      return `<a class="patch${id === grew ? ' grew' : ''}" href="#${id}" aria-label="${title(kind)} ${i}, ${p[0]} by ${p[1]}${grown(id) ? ', watered' : ''}"><canvas data-id="${id}" aria-hidden="true"></canvas><span>${i}</span></a>`; }).join('') + '</div>';
+}
 function watch(root) { root.querySelectorAll('.patch canvas').forEach((c) => look.observe(c)); root.querySelectorAll('.groups canvas').forEach(paintIcon); }
 function showHome() {
   const now = seasonNow(), next = nextUp(), count = Object.keys(store.done).filter((k) => routes.includes(k)).length;
@@ -89,7 +109,8 @@ function showHome() {
   $('seasons').innerHTML = SEASONS.map((s) => `<section class="season ${s}" aria-labelledby="h-${s}">${beds(s, next)}</section>`).join('');
   $('play').hidden = true; $('home').hidden = false;
   document.querySelector('.more').className = 'more ' + SEASONS[(SEASONS.indexOf(now) + 1) % 4];
-  watch($('seasons'));
+  $('pipes-home').innerHTML = pipeBeds();
+  watch($('seasons')); watch($('pipes-home'));
   heroW ? hero.poke() : plantHero();
   const back = grew && document.querySelector(`.patch.grew`);
   scrollTo(0, homeY);
@@ -107,6 +128,7 @@ let game = null;
 function open(route) {
   const p = patch(route);
   if (!p) { location.hash = 'garden'; return; }
+  if (p.pipes) { openPipes(p, route); return; }
   const save = store.saves[p.id], done = store.done[p.id] !== undefined;
   game = { ...p, route, rects: done ? p.puzzle.plots.slice() : save?.r || [], notes: (!done && save?.n) || [], canPlan: p.puzzle.w * p.puzzle.h > 42, ms: save?.ms || 0, tick: performance.now(), undo: [], redo: [], over: done, tip: null };
   document.title = `${p.name}, Troughs and Beds`;
@@ -134,11 +156,13 @@ const say = (t) => { if ($('say').textContent !== t) $('say').textContent = t; }
 function clock() { const now = performance.now(); if (!document.hidden && !game.over) game.ms += Math.min(now - game.tick, 60000); game.tick = now; }
 
 function buildTray() {
+  $('tray').className = '';
   const sizes = [...new Set(game.puzzle.clues.map((c) => c.n))].sort((a, b) => a - b);
   $('tray').innerHTML = sizes.map((n) => `<li data-n="${n}"><canvas width="96" height="96" data-plant="${n}" aria-hidden="true"></canvas><span>${n}</span><i></i></li>`).join('');
   $('tray').querySelectorAll('canvas').forEach(paintIcon);
 }
 function refresh() {
+  if (game.pipes) { for (const [a, off] of [['undo', !game.undo.length], ['redo', !game.redo.length], ['clear', !Object.keys(game.lines).length]]) document.querySelector(`.tools [data-act=${a}]`).disabled = off; return; }
   const planted = game.rects.map((r) => clueFor(game.puzzle, r)).filter((i) => i !== -1).map((i) => game.puzzle.clues[i].n);
   $('tray').querySelectorAll('li').forEach((li) => {
     const n = +li.dataset.n, left = game.puzzle.clues.filter((c) => c.n === n).length - planted.filter((k) => k === n).length;
@@ -148,18 +172,21 @@ function refresh() {
   const act = (a) => document.querySelector(`.tools [data-act=${a}]`);
   act('undo').disabled = !game.undo.length; act('redo').disabled = !game.redo.length; act('clear').disabled = !game.rects.length && !game.notes.length;
 }
-const snap = () => ({ rects: game.rects, notes: game.notes });
+const snap = () => (game.pipes ? game.lines : { rects: game.rects, notes: game.notes });
 function change(rects, from, notes = game.notes) {
   clock();
   game.undo.push(snap()); game.redo = []; game.tip = null;
   apply({ rects, notes }, from);
 }
 function save() {
+  if (game.pipes) { if (Object.keys(game.lines).length) store.saves[game.id] = { l: game.lines, ms: Math.round(game.ms) }; else delete store.saves[game.id]; keep(); return; }
   if (game.rects.length || game.notes.length) store.saves[game.id] = { r: game.rects, n: game.notes, ms: Math.round(game.ms) };
   else delete store.saves[game.id];
   keep();
 }
-function apply({ rects, notes }, from) {
+function apply(to, from) {
+  if (game.pipes) { pipeApply(to); return; }
+  const { rects, notes } = to;
   game.rects = rects; game.notes = scene.notes = notes;
   scene.demo = null; scene.flash = null; scene.anchor = null;
   scene.sync(rects, performance.now(), from);
@@ -203,6 +230,7 @@ const ACT = {
   plan() { if (game.over || !game.canPlan) return; setPlan(!scene.plan); play.step(scene.plan ? 5 : 3); say(scene.plan ? 'Drag along a line to lay string, or tap a square to drop a pebble.' : ''); },
   // While planning, Clear sweeps up the notes and leaves the plots alone.
   clear() {
+    if (game.pipes) { if (game.over || !Object.keys(game.lines).length) return; pipeChange({}); play.lift(); say('Pipes cleared. Undo brings them back.'); return; }
     if (game.over || (!game.rects.length && !game.notes.length)) return;
     if (scene.plan && !game.notes.length) { say('No notes to clear. Turn Plan off to clear the plots.'); return; }
     const notesOnly = scene.plan;
@@ -210,6 +238,7 @@ const ACT = {
   },
   hint() {
     if (game.over) return;
+    if (game.pipes) { pipeHint(); return; }
     const h = hint(game.puzzle, game.rects);
     if (!h) return;
     const now = performance.now();
@@ -221,11 +250,13 @@ const ACT = {
     say(`Only one plot fits this ${c.n}. Tap Hint again to plant it.`); scene.poke();
   },
   again() { delete store.saves[game.id]; const id = game.id, best = store.done[id]; delete store.done[id]; open(game.route); if (best !== undefined) store.done[id] = best; if (!$('board').matches(':focus')) board.focus({ preventScroll: true }); },
-  help() { $('help').showModal(); drawLesson(); },
+  help() { const pipes = !!game?.pipes; $('help-beds').hidden = pipes; $('help-pipes').hidden = !pipes; $('help').showModal(); if (!pipes) drawLesson(); },
   sound() { sound.on = store.sound = !store.sound; keep(); showSound(); if (sound.on) play.plant(4); },
 };
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]'); if (b) ACT[b.dataset.act]();
+  const pg = e.target.closest('[data-pipes]');
+  if (pg) { const box = $('pipes-home'); shown.pipes = pg.dataset.pipes; box.innerHTML = pipeBeds(); watch(box); box.querySelector(`[data-pipes="${shown.pipes}"]`).focus({ preventScroll: true }); }
   const t = e.target.closest('[data-group]');
   if (t) { const { season, group } = t.dataset, box = t.closest('section'); shown[season] = +group; box.innerHTML = beds(season, nextUp()); watch(box); box.querySelector(`[data-group="${group}"]`).focus({ preventScroll: true }); }
   const a = e.target.closest('a[href^="#"]');
@@ -238,6 +269,79 @@ function drawLesson() {
   const s = new Scene(c, { still: true });
   s.setPuzzle({ w: 7, h: 3, plots, clues: [{ x: 1, y: 1, n: 6 }, { x: 3, y: 1, n: 3 }, { x: 5, y: 1, n: 9 }, { x: 2, y: 2, n: 3 }] });
   s.sync([plots[0], plots[1], plots[2]], 0, null, true); s.draw(performance.now());
+}
+
+/* Pipework: lay one pipe along the lines. game.lines is { 'h2,3': 1 pipe | 2 "no pipe" mark }. */
+function openPipes(p, route) {
+  const saved = store.saves[p.id], done = grown(p.id);
+  game = { ...p, route, lines: done ? allPipe(p.puzzle) : saved?.l || {}, rects: [], notes: [], ms: saved?.ms || 0, tick: performance.now(), undo: [], redo: [], over: done, tip: null };
+  document.title = `${p.name}, Troughs and Beds`;
+  $('name').textContent = p.name;
+  dress('pipes');
+  $('home').hidden = true; $('play').hidden = false; $('play').className = 'pipes';
+  hero.stop();
+  $('result').hidden = !done; $('working').hidden = false;
+  $('tray').className = 'legend';
+  $('tray').innerHTML = p.kind === 'run' ? '<li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#8a6a1e"/><circle cx="12" cy="12" r="9" fill="#ecd078"/><path d="M6.5 12h11M12 6.5v11" stroke="#7a5a14" stroke-width="3"/><circle cx="12" cy="12" r="2.4" fill="#c4443c"/></svg>Tap</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1d4f3b"/><circle cx="12" cy="12" r="9" fill="#2f7a58"/><circle cx="12" cy="12" r="6" fill="#86d9f2"/></svg>Water butt</li>' : '';
+  document.querySelector('.tools [data-act=plan]').hidden = true;
+  scene.season = 'pipes';
+  scene.setPuzzle({ w: p.puzzle.w, h: p.puzzle.h, clues: [], plots: [] });
+  scene.pipes = { lines: game.lines, ends: p.puzzle.ends, nums: p.puzzle.clues, stroke: null, route: null };
+  setPlan(false);
+  say(done ? '' : p.kind === 'ring' ? 'Lay one ring of pipe. Each number counts the sides it runs along.' : 'Run one pipe from the tap to the water butt. Numbers count the sides it runs along.');
+  if (done) finishPipes(true); else refresh();
+}
+function pipeChange(lines) {
+  clock();
+  game.undo.push(game.lines); game.redo = []; game.tip = null;
+  pipeApply(lines);
+}
+function pipeApply(lines) {
+  game.lines = scene.pipes.lines = lines; scene.flash = null; scene.poke();
+  save(); refresh();
+  const { done, numbers } = checkPipes(game.puzzle, lines);
+  if (done) { game.over = true; finishPipes(false); }
+  else say(!numbers ? '' : game.kind === 'ring' ? 'Every number is right, but the pipe must be one closed ring.' : 'Every number is right, but the pipe must be one run from the tap to the water butt.');
+}
+// A tap lays pipe on the nearest line, a second marks it empty, a third clears it.
+function cycle(k) {
+  const next = { ...game.lines }, was = next[k] || 0;
+  if (was === 2) delete next[k]; else next[k] = was + 1;
+  pipeChange(next); if (!game.over) { was ? play.lift() : play.mark(); } buzz(6);
+}
+function pipeTap(o) {
+  const { w, h } = game.puzzle, dx = Math.abs(o.x - Math.round(o.x)), dy = Math.abs(o.y - Math.round(o.y)), lim = (v, hi) => Math.min(hi, Math.max(0, v));
+  if (Math.min(dx, dy) > 0.38) { say('Tap a line between the dots, or drag along the lines.'); return; }
+  cycle(dy <= dx ? `h${lim(Math.floor(o.x), w - 1)},${lim(Math.round(o.y), h)}` : `v${lim(Math.round(o.x), w)},${lim(Math.floor(o.y), h - 1)}`);
+}
+function pipeHint() {
+  const h = hintPipes(game.puzzle, game.lines);
+  if (!h) return;
+  const [x, y] = h.edge.slice(1).split(',').map(Number), now = performance.now();
+  const box = h.edge[0] === 'h' ? { x, y: y - 0.16, w: 1, h: 0.32 } : { x: x - 0.16, y, w: 0.32, h: 1 };
+  if (h.kind === 'wrong') { scene.flash = { ...box, at: now, bad: true }; say(h.mark ? 'Pipe does run along this line. Tap the mark to clear it.' : 'No pipe runs along this line. Tap it to mark it empty.'); scene.poke(); return; }
+  if (game.tip === h.edge) { pipeChange({ ...game.lines, [h.edge]: 1 }); if (!game.over) play.mark(); return; }
+  game.tip = h.edge; scene.flash = { ...box, at: now };
+  say('Pipe must run along this line. Tap Hint again to lay it.'); scene.poke();
+}
+function finishPipes(again) {
+  const { puzzle, id } = game;
+  if (!again) { store.done[id] = Math.min(store.done[id] ?? Infinity, Math.round(game.ms)); delete store.saves[id]; grew = id; keep(); }
+  game.lines = scene.pipes.lines = Object.fromEntries(Object.keys(game.lines).filter((k) => game.lines[k] === 1).map((k) => [k, 1]));
+  scene.pipes.route = routeOf(puzzle, game.lines);
+  const plots = watered(puzzle), s = Math.round((again ? store.done[id] : game.ms) / 1000), time = s < 60 ? plural(s, 'second') : `${Math.floor(s / 60)} min ${s % 60} s`;
+  scene.sync(plots, performance.now(), null, again);
+  $('tally').textContent = `${plural(Object.keys(game.lines).length, 'length')} of pipe laid in ${time}.`;
+  $('grown').innerHTML = [...new Set(plots.map((r) => r.plant))].sort((a, b) => a - b).map((k) => `<li><canvas width="60" height="60" data-plant="${k}" aria-hidden="true"></canvas>${plantFor(k).name}</li>`).join('');
+  $('grown').querySelectorAll('canvas').forEach(paintIcon);
+  const at = pipeIds.indexOf(id), next = pipeIds.find((r, i) => i > at && !grown(r)) || pipeIds.find((r) => !grown(r));
+  $('next').textContent = 'Next patch'; $('next').href = '#' + (next || 'garden');
+  scene.bloom(performance.now(), null, again);
+  say('');
+  if (!again) { play.bloom(puzzle.clues.length); buzz([15, 60, 15, 60, 30]); }
+  const run = game;
+  const reveal = () => { if (game !== run || !game.over) return; $('working').hidden = true; $('result').hidden = false; if (!again) $('result').querySelector('h2').focus({ preventScroll: true }); };
+  again || calm.matches ? reveal() : setTimeout(reveal, 2300);
 }
 
 /* Planning notes. They never count towards finishing a patch. */
@@ -253,6 +357,7 @@ function pebble(c) {
 }
 // The line between two neighbouring grid corners; the outer edge needs no string.
 function segment(a, b) {
+  if (game.pipes) return a.y === b.y ? `h${Math.min(a.x, b.x)},${a.y}` : `v${a.x},${Math.min(a.y, b.y)}`;
   const { w, h } = game.puzzle, x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
   if (a.y === b.y) return y > 0 && y < h ? `h${x},${y}` : null;
   return x > 0 && x < w ? `v${x},${y}` : null;
@@ -272,9 +377,19 @@ function pull(to) {
 }
 function lay(segs) {
   segs = [...new Set(segs.filter(Boolean))];
-  scene.stroke = segs.length ? { segs, erase: game.notes.includes(segs[0]) } : null; scene.poke();
+  const stroke = segs.length ? { segs, erase: game.pipes ? game.lines[segs[0]] === 1 : game.notes.includes(segs[0]) } : null;
+  if (game.pipes) scene.pipes.stroke = stroke; else scene.stroke = stroke;
+  scene.poke();
 }
 function tie() {
+  if (game.pipes) {
+    const s = scene.pipes.stroke; scene.pipes.stroke = null;
+    if (!s) return;
+    const next = { ...game.lines };
+    for (const k of s.segs) { if (!s.erase) next[k] = 1; else if (next[k] === 1) delete next[k]; }
+    pipeChange(next); if (!game.over) play.mark(); buzz(10);
+    return;
+  }
   const s = scene.stroke; scene.stroke = null; scene.poke();
   if (!s) return;
   change(game.rects, null, s.erase ? game.notes.filter((k) => !s.segs.includes(k)) : [...new Set([...game.notes, ...s.segs])]);
@@ -310,7 +425,7 @@ function showDrag(a, b) {
   const [x0, y0] = scene.at(r.x, r.y), [x1] = scene.at(r.x + r.w, r.y), tw = tip.offsetWidth, th = tip.offsetHeight;
   tip.style.transform = `translate(${Math.min(scene.W - tw - 6, Math.max(6, (x0 + x1 - tw) / 2))}px, ${Math.max(0, y0 - th - 7)}px)`;
 }
-function endDrag() { drag = null; scene.preview = null; scene.stroke = null; $('count').hidden = true; scene.poke(); }
+function endDrag() { drag = null; scene.preview = null; scene.stroke = null; if (scene.pipes) scene.pipes.stroke = null; $('count').hidden = true; scene.poke(); }
 
 board.addEventListener('pointerdown', (e) => {
   if (e.button) return;
@@ -321,7 +436,7 @@ board.addEventListener('pointerdown', (e) => {
   scene.cursor = null; scene.demo = null;
   drag = { id: e.pointerId, start: c, from: c, moved: false, plot: plotAt(c), x: e.clientX, y: e.clientY };
   try { board.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
-  if (scene.plan) { drag.origin = spot(e); drag.path = [corner(drag.origin)]; return; }
+  if (scene.plan || game.pipes) { drag.origin = spot(e); drag.path = [corner(drag.origin)]; return; }
   if (!drag.plot && !scene.anchor) showDrag(c, c);
 });
 board.addEventListener('pointermove', (e) => {
@@ -353,7 +468,7 @@ function cancelDrag() { const pulled = drag?.from !== drag?.start; endDrag(); if
 board.addEventListener('pointerup', (e) => {
   edge = null;
   if (!drag || e.pointerId !== drag.id) return;
-  if (drag.path) { const { moved, start } = drag; if (moved) tie(); endDrag(); if (!moved) pebble(start); return; }
+  if (drag.path) { const { moved, start, origin } = drag; if (moved) tie(); endDrag(); if (!moved) game.pipes ? pipeTap(origin) : pebble(start); return; }
   const { moved, from, start, plot } = drag, c = cell(e, true), r = moved && scene.preview;
   if (moved) {
     endDrag();
@@ -379,6 +494,14 @@ board.addEventListener('keydown', (e) => {
   const k = e.key, move = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k], { w, h, clues } = game.puzzle;
   if ((e.metaKey || e.ctrlKey) && k.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? ACT.redo() : ACT.undo(); return; }
   if (k.toLowerCase() === 'p' && game.canPlan) { e.preventDefault(); ACT.plan(); return; }
+  if (game.pipes) {
+    if (move && e.shiftKey && scene.cursor) {
+      e.preventDefault(); const { x, y } = scene.cursor, line = move[0] ? `v${x + (move[0] > 0 ? 1 : 0)},${y}` : `h${x},${y + (move[1] > 0 ? 1 : 0)}`;
+      cycle(line); if (!game.over) say(['Line cleared.', 'Pipe laid.', 'Marked as no pipe.'][game.lines[line] || 0]);
+      return;
+    }
+    if (!move) { if (k === 'Escape') say(''); return; }
+  }
   if (scene.plan && scene.cursor && move && e.shiftKey) {
     e.preventDefault(); const { x, y } = scene.cursor, a = { x: x + (move[0] > 0 ? 1 : 0), y: y + (move[1] > 0 ? 1 : 0) }, seg = segment(a, move[0] ? { x: a.x, y: a.y + 1 } : { x: a.x + 1, y: a.y });
     if (seg) { change(game.rects, null, toggle(game.notes, seg)); play.mark(); say(game.notes.includes(seg) ? 'String laid.' : 'String lifted.'); }
