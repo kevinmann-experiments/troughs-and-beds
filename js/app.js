@@ -200,7 +200,7 @@ function nextAward() {
   $('award-bits').innerHTML = Array.from({ length: 34 }, (_, i) => { const a = (i / 34) * 6.283 + Math.random() * 0.4, far = 120 + Math.random() * 190;
     return `<i style="--x:${Math.round(Math.cos(a) * far)}px;--y:${Math.round(Math.sin(a) * far * 1.15 + 70)}px;--r:${Math.round(Math.random() * 720 - 360)}deg;--t:${Math.round(Math.random() * 160)}ms;--c:${tones[i % tones.length]}"></i>`; }).join('');
   const card = d.querySelector('.card'); card.style.animation = 'none'; card.offsetWidth; card.style.animation = ''; // run the entrance again for each one
-  play.award(); buzz([20, 50, 20, 50, 70]);
+  play.award?.(); buzz([20, 50, 20, 50, 70]);
 }
 /* Player stats, worked out from the saved progress. */
 function tally() {
