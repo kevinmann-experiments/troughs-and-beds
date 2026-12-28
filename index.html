@@ -52,13 +52,18 @@
       <button class="round" data-act="help" aria-label="How to play"><svg aria-hidden="true"><use href="#i-help"/></svg></button>
     </nav>
     <h1>Troughs and Beds</h1>
-    <p>A rectangle puzzle that flowers when you solve it.</p>
+    <p>Garden puzzles that flower when you solve them.</p>
     <div class="go">
       <a class="btn main" id="carry" href="#spring-1">Start planting</a>
-      <a class="btn" id="daily" href="#today">Today’s patch</a>
     </div>
-    <canvas id="herobed" aria-hidden="true"></canvas>
   </header>
+  <header class="sub">
+    <a class="round" href="#garden" aria-label="Back to the main menu"><svg aria-hidden="true"><use href="#i-back"/></svg></a>
+    <h1 id="page-name"></h1>
+    <button class="round" data-act="menu" aria-label="Menu" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-menu"/></svg></button>
+  </header>
+  <section id="games" aria-labelledby="h-games"></section>
+  <div class="bed"><canvas id="herobed" aria-hidden="true"></canvas></div>
   <div id="seasons"></div>
   <section class="season pipes" id="pipes-home" aria-labelledby="h-pipes"></section>
   <section class="more">
@@ -71,11 +76,12 @@
     <p>The size of a plot decides its plant. One square wide makes a trough, anything wider makes a bed.</p>
     <ul id="plants"></ul>
   </section>
+  <section id="stats" aria-labelledby="h-stats"></section>
 </main>
 
 <main id="play" hidden>
   <header>
-    <a class="round" href="#garden" aria-label="Back to the garden"><svg aria-hidden="true"><use href="#i-back"/></svg></a>
+    <a class="round" id="back" href="#garden" aria-label="Back to the patches"><svg aria-hidden="true"><use href="#i-back"/></svg></a>
     <h1 id="name"></h1>
     <button class="round" data-act="help" aria-label="How to play"><svg aria-hidden="true"><use href="#i-help"/></svg></button>
     <button class="round" data-act="menu" aria-label="Menu" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-menu"/></svg></button>
