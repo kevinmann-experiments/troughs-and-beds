@@ -310,11 +310,16 @@ export class Scene {
     g.lineCap = g.lineJoin = 'round';
     layer(laid, S * 0.25, 'rgba(22,8,4,.62)', S * 0.02); // the trench
     layer(laid, S * 0.14, '#1b8fa6'); layer(laid, S * 0.045, '#9be7f1', -S * 0.032);
+    const bad = pipes.bad; // set by Show issues, until the next change
+    if (bad?.size) { const wrong = laid.filter((k) => bad.has(k)); layer(wrong, S * 0.14, '#e5484d'); layer(wrong, S * 0.045, '#ffc2bd', -S * 0.032); }
     if (going.length) { g.globalAlpha = 0.3; layer(going, S * 0.14, '#1b8fa6'); g.globalAlpha = 1; }
     const r = S * 0.085;
     g.strokeStyle = 'rgba(255,241,214,.8)'; g.lineWidth = Math.max(1.4, S * 0.035); g.beginPath();
     for (const k in lines) if (lines[k] === 2 && !fresh.includes(k)) { const [a, b, c, d] = span(k), [x, y] = this.at((a + c) / 2, (b + d) / 2); g.moveTo(x - r, y - r); g.lineTo(x + r, y + r); g.moveTo(x + r, y - r); g.lineTo(x - r, y + r); }
     g.stroke();
+    if (bad?.size) { g.strokeStyle = '#ff6b6b'; g.lineWidth = Math.max(2.2, S * 0.06); g.beginPath();
+      for (const k of bad) if (lines[k] === 2) { const [a, b, c, d] = span(k), [x, y] = this.at((a + c) / 2, (b + d) / 2), q = r * 1.25; g.moveTo(x - q, y - q); g.lineTo(x + q, y + q); g.moveTo(x + q, y - q); g.lineTo(x - q, y + q); }
+      g.stroke(); }
     if (route && now > this.bloomAt && this.wind > 0) { // water on its way round
       g.globalAlpha = Math.min(1, this.wind * 2); g.strokeStyle = '#effcff'; g.lineWidth = S * 0.055;
       g.setLineDash([S * 0.16, S * 0.36]); g.lineDashOffset = -now / 24; g.beginPath();

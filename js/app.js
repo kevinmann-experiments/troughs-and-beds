@@ -304,7 +304,7 @@ function open(route) {
   scene.setPuzzle(p.puzzle);
   scene.notes = game.notes;
   setPlan(false);
-  document.querySelector('.tools [data-act=plan]').hidden = !game.canPlan;
+  document.querySelector('.tools [data-act=plan]').hidden = !game.canPlan; document.querySelector('.tools [data-act=issues]').hidden = true;
   scene.sync(game.rects, performance.now(), null, true);
   say(game.route === 'spring-1' && !done ? `Drag across ${p.puzzle.clues[0].n} squares to plant the ${p.puzzle.clues[0].n}.` : '');
   if (done) finish(true);
@@ -416,6 +416,15 @@ const ACT = {
   },
   again() { delete store.saves[game.id]; const id = game.id, best = store.done[id]; delete store.done[id]; open(game.route); if (best !== undefined) store.done[id] = best; if (!$('board').matches(':focus')) board.focus({ preventScroll: true }); },
   menu() { menu(); $('menu').showModal(); },
+  // Troughs only: marks every wrong line in red. It counts as a hint.
+  issues() {
+    if (!game?.pipes || game.over) return;
+    game.hinted = true; game.tip = null; scene.flash = null; save();
+    const bad = Object.keys(game.lines).filter((k) => (game.lines[k] === 1) !== game.puzzle.solution.has(k));
+    scene.pipes.bad = new Set(bad); scene.poke();
+    say(bad.length ? `${plural(bad.length, 'line')} ${bad.length === 1 ? 'is' : 'are'} wrong, shown in red.` : Object.keys(game.lines).length ? 'No issues so far.' : 'Nothing laid yet, so nothing to check.');
+    bad.length ? play.lift() : play.mark(); buzz(bad.length ? [12, 40, 12] : 8);
+  },
   awardNext() { nextAward(); },
   help() {
     const d = $('help'), kind = game?.pipes ? game.kind : '';
@@ -464,7 +473,7 @@ function openPipes(p, route) {
   $('result').hidden = !done; $('working').hidden = false;
   $('tray').className = 'legend';
   $('tray').innerHTML = p.kind === 'run' ? '<li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#8a6a1e"/><circle cx="12" cy="12" r="9" fill="#ecd078"/><path d="M6.5 12h11M12 6.5v11" stroke="#7a5a14" stroke-width="3"/><circle cx="12" cy="12" r="2.4" fill="#c4443c"/></svg>Tap</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1d4f3b"/><circle cx="12" cy="12" r="9" fill="#2f7a58"/><circle cx="12" cy="12" r="6" fill="#86d9f2"/></svg>Water butt</li>' : '';
-  document.querySelector('.tools [data-act=plan]').hidden = true;
+  document.querySelector('.tools [data-act=plan]').hidden = true; document.querySelector('.tools [data-act=issues]').hidden = false;
   scene.season = 'pipes';
   scene.setPuzzle({ w: p.puzzle.w, h: p.puzzle.h, clues: [], plots: [] });
   scene.pipes = { lines: game.lines, ends: p.puzzle.ends, nums: p.puzzle.clues, stroke: null, route: null };
@@ -479,7 +488,7 @@ function pipeChange(lines) {
   pipeApply(lines);
 }
 function pipeApply(lines) {
-  game.lines = scene.pipes.lines = lines; scene.flash = null; scene.poke();
+  game.lines = scene.pipes.lines = lines; scene.pipes.bad = null; scene.flash = null; scene.poke();
   save(); refresh();
   const { done, numbers } = checkPipes(game.puzzle, lines);
   if (done) { game.over = true; finishPipes(false); }

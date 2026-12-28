@@ -37,6 +37,7 @@
   <symbol id="i-clear" viewBox="0 0 24 24"><path d="M12 3v10M5 21v-5.500A2.500 2.500 0 0 1 7.500 13h9a2.500 2.500 0 0 1 2.500 2.500V21M9.700 13.500V19M14.300 13.500V19"/></symbol>
   <symbol id="i-hint" viewBox="0 0 24 24"><path d="M5.500 10h9v8.500a1.500 1.500 0 0 1-1.500 1.500H7a1.500 1.500 0 0 1-1.500-1.500zM14.500 16l5-7.500M17.700 7.300l3.600 2.400M7 10c0-6 6-6 6 0M5.500 12.500C1.500 12 2 18 5.500 17"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4.500 7h15M4.500 12h15M4.500 17h15"/></symbol>
+  <symbol id="i-issues" viewBox="0 0 24 24"><path d="M10.500 4a6.500 6.500 0 1 1 0 13a6.500 6.500 0 0 1 0-13zM15.300 15.300 20 20M10.500 7.500v3.800M10.500 13.700v.1"/></symbol>
   <symbol id="i-help" viewBox="0 0 24 24"><path d="M8.500 9a3.600 3.600 0 1 1 5.300 3.200c-1.200.7-1.800 1.300-1.800 2.600M12 18.600v.1"/></symbol>
   <symbol id="i-on" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9.200a4 4 0 0 1 0 5.600M18 6.700a7.500 7.500 0 0 1 0 10.600"/></symbol>
   <symbol id="i-off" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16 9.800l4.400 4.400M20.400 9.800 16 14.200"/></symbol>
@@ -100,6 +101,7 @@
         <button data-act="undo"><svg aria-hidden="true"><use href="#i-undo"/></svg>Undo</button>
         <button data-act="redo"><svg aria-hidden="true"><use href="#i-redo"/></svg>Redo</button>
         <button data-act="clear"><svg aria-hidden="true"><use href="#i-clear"/></svg>Clear</button>
+        <button data-act="issues" aria-label="Show issues" hidden><svg aria-hidden="true"><use href="#i-issues"/></svg>Issues</button>
         <button data-act="hint"><svg aria-hidden="true"><use href="#i-hint"/></svg>Hint</button>
       </div>
     </div>
@@ -160,8 +162,9 @@
     <div data-only="run"><dt>Run</dt><dd>The pipe goes from the brass tap to the green water butt.</dd></div>
     <div><dt>Lay</dt><dd>Drag along the lines, or tap a line.</dd></div>
     <div><dt>Mark</dt><dd>Tap a pipe again to mark that line as empty. A third tap clears it.</dd></div>
+    <div><dt>Issues</dt><dd>Shows every wrong line in red. Like Hint, it counts as help.</dd></div>
   </dl>
-  <p>Every patch has one answer. Nothing tells you a line is wrong unless you ask for a hint.</p>
+  <p>Every patch has one answer. Nothing tells you a line is wrong unless you ask.</p>
   </div>
   <form method="dialog"><button class="btn main" autofocus>Got it</button></form>
 </dialog>
