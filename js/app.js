@@ -49,7 +49,7 @@ const nextUp = (after = reached()) => routes.find((r, i) => i > after && !grown(
 
 /* Home */
 const hero = new Scene($('herobed'));
-let homeY = 0, grew = null, heroW = 0;
+let homeY = 0, grew = null, heroW = 0, jump = null;
 function plantHero() {
   const c = $('herobed'), W = c.clientWidth, S = Math.min(88, Math.max(52, W / 8), c.clientHeight / 4.75);
   if (!W || W === heroW) return;
@@ -102,8 +102,7 @@ function showHome() {
   document.title = 'Troughs and Beds';
   dress(now);
   $('home').className = now;
-  const started = count || Object.keys(store.saves).length;
-  $('carry').textContent = !next ? 'Start again' : started ? `Carry on with ${patch(next).name}` : 'Start planting';
+  $('carry').textContent = carryOn(next);
   $('carry').href = '#' + (next || 'spring-1');
   $('daily').textContent = store.done['today-' + dayKey()] !== undefined ? 'Today’s patch, in bloom' : 'Today’s patch';
   $('seasons').innerHTML = SEASONS.map((s) => `<section class="season ${s}" aria-labelledby="h-${s}">${beds(s, next)}</section>`).join('');
@@ -115,7 +114,34 @@ function showHome() {
   const back = grew && document.querySelector(`.patch.grew`);
   scrollTo(0, homeY);
   if (back) back.scrollIntoView({ block: 'center' });
+  if (jump) land(false);
   grew = null;
+}
+const carryOn = (next) => (!next ? 'Start again' : routes.some(grown) || Object.keys(store.saves).length ? `Carry on with ${patch(next).name}` : 'Start planting');
+/* The menu: one list of every place in the game, reachable from any screen. */
+function menu() {
+  const next = nextUp(), row = (href, name, note = '', more = '') => `<a href="#${href}"${more}><span>${name}</span>${note && `<small>${note}</small>`}</a>`;
+  const to = (place, name, note) => row('garden', name, note, ` data-jump="${place}"`), of = (ids) => `${ids.filter(grown).length} of ${ids.length}`;
+  $('menu-list').innerHTML = row(next || 'spring-1', carryOn(next), '', ' class="main"') + row('today', 'Today’s patch', grown('today-' + dayKey()) ? 'In bloom' : '') +
+    '<h2>Flower beds</h2><div>' + SEASONS.map((s) => to('h-' + s, title(s), of(PUZZLES[s].map((_, i) => `${s}-${i + 1}`)))).join('') + '</div>' +
+    '<h2>Pipework</h2><div>' + ['ring', 'run'].map((k) => to('h-pipes/' + k, title(k) + 's', of(pipeIds.filter((id) => id.startsWith(k))))).join('') + '</div>' +
+    '<h2>Fresh ground</h2><div class="three">' + row('fresh-small', 'Small', '6 by 6') + row('fresh-medium', 'Medium', '8 by 8') + row('fresh-large', 'Large', '10 by 12') + '</div>' +
+    '<h2>Help and settings</h2><div>' + to('h-guide', 'Flower guide') + '<button data-act="help">How to play</button><button data-act="sound"><span>Sound</span><svg aria-hidden="true"><use href="#i-on"/></svg></button></div>';
+  showSound();
+}
+function goTo(place) {
+  const [id, kind] = place.split('/');
+  if (kind) { const first = PIPES[kind].findIndex((_, i) => !grown(`${kind}-${i + 1}`)); shown.pipes = `${kind}:${Math.floor(Math.max(0, first) / GROUP)}`; }
+  jump = id;
+  if ($('home').hidden) { location.hash = 'garden'; return; }
+  if (kind) { $('pipes-home').innerHTML = pipeBeds(); watch($('pipes-home')); }
+  land(!calm.matches);
+}
+function land(smooth) {
+  const h = $(jump); jump = null;
+  if (!h) return;
+  h.closest('section').scrollIntoView({ behavior: smooth ? 'smooth' : 'instant' });
+  h.tabIndex = -1; h.focus({ preventScroll: true });
 }
 function dress(season) {
   document.body.className = season;
@@ -250,11 +276,14 @@ const ACT = {
     say(`Only one plot fits this ${c.n}. Tap Hint again to plant it.`); scene.poke();
   },
   again() { delete store.saves[game.id]; const id = game.id, best = store.done[id]; delete store.done[id]; open(game.route); if (best !== undefined) store.done[id] = best; if (!$('board').matches(':focus')) board.focus({ preventScroll: true }); },
+  menu() { menu(); $('menu').showModal(); },
   help() { const pipes = !!game?.pipes; $('help-beds').hidden = pipes; $('help-pipes').hidden = !pipes; $('help').showModal(); if (!pipes) drawLesson(); },
   sound() { sound.on = store.sound = !store.sound; keep(); showSound(); if (sound.on) play.plant(4); },
 };
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]'); if (b) ACT[b.dataset.act]();
+  if (e.target.closest('#menu-list a, #menu-list [data-act=help]')) $('menu').close();
+  const j = e.target.closest('[data-jump]'); if (j) { e.preventDefault(); goTo(j.dataset.jump); }
   const pg = e.target.closest('[data-pipes]');
   if (pg) { const box = $('pipes-home'); shown.pipes = pg.dataset.pipes; box.innerHTML = pipeBeds(); watch(box); box.querySelector(`[data-pipes="${shown.pipes}"]`).focus({ preventScroll: true }); }
   const t = e.target.closest('[data-group]');
@@ -527,8 +556,8 @@ board.addEventListener('keydown', (e) => {
 /* Garden on the home screen */
 $('herobed').addEventListener('pointermove', (e) => { const b = $('herobed').getBoundingClientRect(); hero.ruffle(e.clientX - b.left, e.clientY - b.top, e.movementX); });
 if (!('closedBy' in HTMLDialogElement.prototype)) {
-  const d = $('help'), outside = (e) => { const r = d.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
-  let down = false; d.addEventListener('pointerdown', (e) => { down = outside(e); }); d.addEventListener('pointerup', (e) => { if (down && outside(e)) d.close(); });
+  for (const d of [$('help'), $('menu')]) { const outside = (e) => { const r = d.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
+  let down = false; d.addEventListener('pointerdown', (e) => { down = outside(e); }); d.addEventListener('pointerup', (e) => { if (down && outside(e)) d.close(); }); }
 }
 
 function route() {

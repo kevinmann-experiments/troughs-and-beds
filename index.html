@@ -36,6 +36,7 @@
   <symbol id="i-plan" viewBox="0 0 24 24"><path d="M4 20l1-4.500L15.800 4.700a1.800 1.800 0 0 1 2.500 0l1 1a1.800 1.800 0 0 1 0 2.500L8.500 19zM13.800 6.700l3.500 3.500"/></symbol>
   <symbol id="i-clear" viewBox="0 0 24 24"><path d="M12 3v10M5 21v-5.500A2.500 2.500 0 0 1 7.500 13h9a2.500 2.500 0 0 1 2.500 2.500V21M9.700 13.500V19M14.300 13.500V19"/></symbol>
   <symbol id="i-hint" viewBox="0 0 24 24"><path d="M5.500 10h9v8.500a1.500 1.500 0 0 1-1.500 1.500H7a1.500 1.500 0 0 1-1.500-1.500zM14.500 16l5-7.500M17.700 7.300l3.600 2.400M7 10c0-6 6-6 6 0M5.500 12.500C1.500 12 2 18 5.500 17"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4.500 7h15M4.500 12h15M4.500 17h15"/></symbol>
   <symbol id="i-help" viewBox="0 0 24 24"><path d="M8.500 9a3.600 3.600 0 1 1 5.300 3.200c-1.200.7-1.800 1.300-1.800 2.600M12 18.600v.1"/></symbol>
   <symbol id="i-on" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9.200a4 4 0 0 1 0 5.600M18 6.700a7.500 7.500 0 0 1 0 10.600"/></symbol>
   <symbol id="i-off" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16 9.800l4.400 4.400M20.400 9.800 16 14.200"/></symbol>
@@ -45,6 +46,7 @@
   <header class="hero">
     <nav aria-label="Settings">
       <!-- Shown only when hosted on claude.ai -->
+      <button class="round" data-act="menu" aria-label="Menu" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-menu"/></svg></button>
       <claude-share></claude-share>
       <button class="round" data-act="sound" aria-label="Sound"><svg aria-hidden="true"><use href="#i-on"/></svg></button>
       <button class="round" data-act="help" aria-label="How to play"><svg aria-hidden="true"><use href="#i-help"/></svg></button>
@@ -60,12 +62,12 @@
   <div id="seasons"></div>
   <section class="season pipes" id="pipes-home" aria-labelledby="h-pipes"></section>
   <section class="more">
-    <h2>Fresh ground</h2>
+    <h2 id="h-fresh">Fresh ground</h2>
     <p>A new patch every time, for when the seasons aren’t enough.</p>
     <div class="go"><a class="btn" href="#fresh-small">Small, 6 by 6</a><a class="btn" href="#fresh-medium">Medium, 8 by 8</a><a class="btn" href="#fresh-large">Large, 10 by 12</a></div>
   </section>
   <section class="guide">
-    <h2>What grows where</h2>
+    <h2 id="h-guide">What grows where</h2>
     <p>The size of a plot decides its plant. One square wide makes a trough, anything wider makes a bed.</p>
     <ul id="plants"></ul>
   </section>
@@ -76,6 +78,7 @@
     <a class="round" href="#garden" aria-label="Back to the garden"><svg aria-hidden="true"><use href="#i-back"/></svg></a>
     <h1 id="name"></h1>
     <button class="round" data-act="help" aria-label="How to play"><svg aria-hidden="true"><use href="#i-help"/></svg></button>
+    <button class="round" data-act="menu" aria-label="Menu" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#i-menu"/></svg></button>
   </header>
   <div class="stage">
     <canvas id="board" tabindex="0" role="application" aria-label="Puzzle patch" aria-describedby="keys"></canvas>
@@ -102,6 +105,12 @@
     </div>
   </div>
 </main>
+
+<dialog id="menu" closedby="any" aria-labelledby="menu-title">
+  <h1 id="menu-title">Menu</h1>
+  <nav id="menu-list" aria-label="Menu"></nav>
+  <form method="dialog"><button class="btn main">Close</button></form>
+</dialog>
 
 <dialog id="help" closedby="any" aria-labelledby="help-title">
   <h1 id="help-title">How to play</h1>
