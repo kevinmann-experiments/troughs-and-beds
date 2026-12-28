@@ -293,10 +293,10 @@ export class Scene {
       for (let y = 0; y <= h; y++) for (let x = 0; x <= w; x++) { const [px, py] = this.at(x, y); g.beginPath(); g.arc(px, py, Math.max(1.7, S * 0.05), 0, 7); g.fill(); }
       g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${S * 0.52}px "Albert Sans", system-ui, sans-serif`;
       for (const c of nums) {
-        const laid = [`h${c.x},${c.y}`, `h${c.x},${c.y + 1}`, `v${c.x},${c.y}`, `v${c.x + 1},${c.y}`].filter((k) => lines[k] === 1).length, [px, py] = this.at(c.x + 0.5, c.y + 0.5);
-        g.globalAlpha = this.tags * (laid === c.n ? 0.42 : 1);
+        const [px, py] = this.at(c.x + 0.5, c.y + 0.5); // numbers never change with the pipe: no fading, no marking
+        g.globalAlpha = this.tags;
         g.fillStyle = 'rgba(20,6,4,.6)'; g.fillText(c.n, px + S * 0.02, py + S * 0.07);
-        g.fillStyle = '#fff6e4'; g.fillText(c.n, px, py + S * 0.04); // a number fades once it has its count, but nothing marks a mistake
+        g.fillStyle = '#fff6e4'; g.fillText(c.n, px, py + S * 0.04);
       }
       g.globalAlpha = 1;
     }
