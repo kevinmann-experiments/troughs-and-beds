@@ -12,6 +12,8 @@ const title = (s) => s[0].toUpperCase() + s.slice(1);
 const KEY = 'troughs-and-beds';
 
 /* Saved progress: { done: {id: ms}, saves: {id: {r: plots, n: notes, ms}}, fresh: {size: seed}, freshDone: count, last: id, sound } */
+/* For rosettes: own and ownBig count patches finished without a hint, dayGames and both note a bed and a pipe patch on one day,
+   freshSizes the fresh sizes finished, rosettes the ones already shown to the player. A save carries h: 1 once Hint was used. */
 /* Pipework saves { l: lines, ms } under ring-number and run-number. */
 /* ids are season-number, so patches may only ever be added to the end of a season. */
 let store = { done: {}, saves: {}, fresh: {}, sound: true };
@@ -134,7 +136,48 @@ function gamesHTML() {
     card('beds', 'beds', cover('spring-12'), 'Flower beds', 'Fence the patch into plots. Each number is the size of its plot.', t.beds.length ? `${t.beds.length} of ${routes.length} in bloom` : `${routes.length} patches`) +
     card('pipework', 'pipework', cover('ring-8'), 'Pipework', 'Lay one watering pipe. Each number counts the sides it runs along.', t.pipes.length ? `${t.pipes.length} of ${pipeIds.length} laid` : `${pipeIds.length} patches`) +
     card('today', 'today', cover('today'), 'Today’s patch', 'A new flower bed every day.', grown('today-' + dayKey()) ? `In bloom. ${plural(t.streak, 'day')} in a row` : t.streak ? `${plural(t.streak, 'day')} in a row so far` : 'Not planted yet') +
-    card('stats', 'stats', '<canvas width="192" height="192" data-plant="9" aria-hidden="true"></canvas>', 'Your garden', 'Your numbers: patches, time, streaks and favourite flowers.', t.total ? `${plural(t.total, 'patch').replace('patchs', 'patches')} finished` : 'Nothing grown yet') + '</div>';
+    card('stats', 'stats', '<canvas width="192" height="192" data-plant="9" aria-hidden="true"></canvas>', 'Your garden', 'Your rosettes and numbers: patches, time, streaks and favourite flowers.', (() => { const R = rosettes(t), n = R.filter((r) => r.got).length, next = nearest(R); return `${n} of ${R.length} rosettes.${next ? ` Next: ${next.name}${next.need > 1 ? `, ${next.have} of ${next.need}` : ''}` : ''}`; })()) + '</div>';
+}
+/* Rosettes: rewards worked out from the stats, so earlier progress counts. Ids are saved, so never rename one. */
+function rosettes(t = tally()) {
+  const R = [], add = (id, name, what, have, need, tone, plant) => R.push({ id, name, what, have: Math.min(have, need), need, got: have >= need, tone, plant });
+  const TONE = { spring: '#d9578c', summer: '#dc9a14', autumn: '#c8572b', winter: '#5b76d6' }, B = '#b0683a', S = '#8f9aa5', G = '#d5a11c', PIPE = '#1b8fa6', LEAF = '#2f8a5b', RED = '#c8372f';
+  add('first', 'First bloom', 'Finish any patch', t.total, 1, RED, 3);
+  SEASONS.forEach((s, i) => { const n = t.beds.filter((id) => id.startsWith(s)).length, all = PUZZLES[s].length;
+    add(s + '-12', `${title(s)} dozen`, `Finish 12 ${title(s)} patches`, n, 12, TONE[s], [4, 9, 12, 2][i]); add(s + '-all', `${title(s)} in full`, `Finish all ${all} ${title(s)} patches`, n, all, TONE[s], [5, 8, 10, 14][i]); });
+  add('seasons', 'All year round', 'Finish every patch in all four seasons', t.beds.length, routes.length, G, 9);
+  const rings = t.pipes.filter((id) => id.startsWith('ring')).length, runs = t.pipes.length - rings;
+  add('ring-1', 'First ring', 'Lay a ring of pipe', rings, 1, PIPE, 7); add('run-1', 'First run', 'Lay a run of pipe', runs, 1, PIPE, 6);
+  add('ring-all', 'Ring master', `Lay all ${PIPES.ring.length} rings`, rings, PIPES.ring.length, G, 7); add('run-all', 'Long run', `Lay all ${PIPES.run.length} runs`, runs, PIPES.run.length, G, 6);
+  for (const [n, tone, name] of [[3, B, 'Three in a row'], [7, S, 'A full week'], [14, G, 'A fortnight'], [30, '#7a5cc4', 'A month of mornings']]) add('streak-' + n, name, `Finish ${n} daily patches in a row`, t.best, n, tone, 3);
+  for (const [n, tone, name] of [[10, B, 'Regular'], [50, S, 'Old hand'], [100, G, 'Part of the garden']]) add('daily-' + n, name, `Finish ${n} daily patches`, t.days.length, n, tone, 2);
+  add('flowers', 'One of everything', `Grow all ${Object.keys(PLANTS).length} kinds of flower`, Object.keys(t.flowers).length, Object.keys(PLANTS).length, LEAF, 12);
+  for (const [n, tone, name] of [[100, B, 'Green fingers'], [500, S, 'Head gardener'], [1000, G, 'Master gardener']]) add('plots-' + n, name, `Plant ${n} plots`, t.plots, n, tone, 8);
+  add('own', 'All my own work', 'Finish a patch without a hint', store.own || 0, 1, LEAF, 4);
+  add('own-big', 'No help needed', 'Finish a patch of 100 squares or more without a hint', store.ownBig || 0, 1, G, 10);
+  const quick = [...t.beds, ...t.pipes].some((id) => { const [k, i] = id.split('-'), z = (PUZZLES[k] || PIPES[k])[i - 1]; return z[0] * z[1] >= 36 && store.done[id] < 60000; });
+  add('quick', 'Quick hands', 'Finish a patch of 36 squares or more in under a minute', +quick, 1, RED, 5);
+  add('both', 'Spade and spanner', 'Finish a flower bed and a pipe patch on the same day', store.both ? 1 : 0, 1, PIPE, 8);
+  add('fresh', 'Fresh air', 'Finish a small, a medium and a large fresh patch', Object.keys(store.freshSizes || {}).length, 3, LEAF, 14);
+  return R;
+}
+const ribbon = (r) => `<span class="rosette${r.got ? '' : ' locked'}" style="--tone:${r.tone}"><canvas width="88" height="88" data-plant="${r.plant}" aria-hidden="true"></canvas></span>`;
+// The unearned rosette that is closest to being earned.
+const nearest = (R) => R.filter((r) => !r.got).sort((a, b) => b.have / b.need - a.have / a.need || a.need - b.need)[0];
+// Called on a first-time finish, before saving.
+function credit() {
+  const day = dayKey(), today = store.dayGames?.day === day ? store.dayGames : (store.dayGames = { day });
+  if (!game.hinted) { store.own = (store.own || 0) + 1; if (game.puzzle.w * game.puzzle.h >= 100) store.ownBig = (store.ownBig || 0) + 1; }
+  today[game.pipes ? 'p' : 'b'] = 1; if (today.p && today.b) store.both = 1;
+  if (/^fresh-/.test(game.id)) (store.freshSizes ||= {})[game.id.slice(6)] = 1;
+}
+// On the finish screen: any rosette this patch has just earned.
+function showWon(again) {
+  const seen = (store.rosettes ||= {}), R = again ? [] : rosettes().filter((r) => r.got && !seen[r.id]);
+  for (const r of R) seen[r.id] = 1;
+  if (R.length) keep();
+  $('won').innerHTML = R.slice(0, 2).map((r) => `<li>${ribbon(r)}<span><small>New rosette</small><b>${r.name}</b></span></li>`).join('') + (R.length > 2 ? `<li><span>and ${plural(R.length - 2, 'more rosette')} in Your garden</span></li>` : '');
+  $('won').querySelectorAll('canvas').forEach(paintIcon);
 }
 /* Player stats, worked out from the saved progress. */
 function tally() {
@@ -153,14 +196,15 @@ function tally() {
 const took = (ms) => { const s = Math.round(ms / 1000); return s < 60 ? plural(s, 'second') : `${Math.floor(s / 60)} min ${s % 60} s`; };
 function statsHTML() {
   const t = tally();
-  if (!t.total) return '<h2 id="h-stats">Nothing grown yet</h2><p>Finish a patch and your numbers will start to grow here.</p><div class="go" style="margin-top:24px"><a class="btn main" href="#spring-1">Start planting</a></div>';
+  const R = rosettes(t), shelf = `<h3>Rosettes</h3><p>${R.filter((r) => r.got).length} of ${R.length} earned.</p><ul class="shelf">` + R.map((r) => `<li>${ribbon(r)}<b>${r.name}</b><small>${r.what}${r.got ? '' : r.need > 1 ? `. ${r.have} of ${r.need}` : ''}${r.got ? '. Earned' : ''}</small></li>`).join('') + '</ul>';
+  if (!t.total) return '<h2 id="h-stats">Nothing grown yet</h2><p>Finish a patch and your numbers will start to grow here.</p><div class="go" style="margin-top:24px"><a class="btn main" href="#spring-1">Start planting</a></div>' + shelf;
   const mins = Math.round(t.ms / 60000), tile = (big, name, note = '') => `<li><b>${big}</b><span>${name}</span>${note && `<small>${note}</small>`}</li>`;
   const row = (name, ids, place) => { const n = ids.filter(grown).length; return `<li><a href="#${place.split('/')[0]}" data-jump="${place}"><span>${name}</span><i style="--at:${(n / ids.length) * 100}%"></i><small>${n} of ${ids.length}</small></a></li>`; };
   const favs = Object.entries(t.flowers).sort((a, b) => b[1] - a[1]).slice(0, 3);
   return '<h2 id="h-stats">What you’ve grown</h2><ul class="tiles">' +
     tile(t.total, t.total === 1 ? 'Patch finished' : 'Patches finished') + tile(mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)} h ${mins % 60} min`, 'Time on finished patches') +
     tile(t.streak, t.streak === 1 ? 'Daily patch in a row' : 'Daily patches in a row', `Best run ${plural(t.best, 'day')}`) + tile(t.plots, t.plots === 1 ? 'Plot planted' : 'Plots planted') +
-    tile(t.pipe, 'Lengths of pipe laid') + tile(t.fresh, t.fresh === 1 ? 'Fresh patch finished' : 'Fresh patches finished') + '</ul>' +
+    tile(t.pipe, 'Lengths of pipe laid') + tile(t.fresh, t.fresh === 1 ? 'Fresh patch finished' : 'Fresh patches finished') + '</ul>' + shelf +
     '<h3>Flower beds</h3><ul class="rows">' + SEASONS.map((s) => row(title(s), PUZZLES[s].map((_, i) => `${s}-${i + 1}`), 'beds/h-' + s)).join('') + '</ul>' +
     '<h3>Pipework</h3><ul class="rows">' + ['ring', 'run'].map((k) => row(title(k) + 's', pipeIds.filter((id) => id.startsWith(k)), 'pipework/h-pipes/' + k)).join('') + '</ul>' +
     (favs.length ? '<h3>Most planted</h3><ul class="favs">' + favs.map(([k, n]) => `<li><canvas width="88" height="88" data-plant="${k}" aria-hidden="true"></canvas>${plantFor(+k).name}, ${n}</li>`).join('') + '</ul>' : '') +
@@ -205,7 +249,7 @@ function open(route) {
   $('back').href = p.pipes ? '#pipework' : route === 'today' ? '#garden' : '#beds';
   if (p.pipes) { openPipes(p, route); return; }
   const save = store.saves[p.id], done = store.done[p.id] !== undefined;
-  game = { ...p, route, rects: done ? p.puzzle.plots.slice() : save?.r || [], notes: (!done && save?.n) || [], canPlan: p.puzzle.w * p.puzzle.h > 42, ms: save?.ms || 0, tick: performance.now(), undo: [], redo: [], over: done, tip: null };
+  game = { ...p, route, rects: done ? p.puzzle.plots.slice() : save?.r || [], notes: (!done && save?.n) || [], canPlan: p.puzzle.w * p.puzzle.h > 42, hinted: !!save?.h, ms: save?.ms || 0, tick: performance.now(), undo: [], redo: [], over: done, tip: null };
   document.title = `${p.name}, Troughs and Beds`;
   $('name').textContent = p.name;
   dress(p.season);
@@ -254,8 +298,8 @@ function change(rects, from, notes = game.notes) {
   apply({ rects, notes }, from);
 }
 function save() {
-  if (game.pipes) { if (Object.keys(game.lines).length) store.saves[game.id] = { l: game.lines, ms: Math.round(game.ms) }; else delete store.saves[game.id]; keep(); return; }
-  if (game.rects.length || game.notes.length) store.saves[game.id] = { r: game.rects, n: game.notes, ms: Math.round(game.ms) };
+  if (game.pipes) { if (Object.keys(game.lines).length) store.saves[game.id] = { l: game.lines, ms: Math.round(game.ms), h: game.hinted ? 1 : undefined }; else delete store.saves[game.id]; keep(); return; }
+  if (game.rects.length || game.notes.length) store.saves[game.id] = { r: game.rects, n: game.notes, ms: Math.round(game.ms), h: game.hinted ? 1 : undefined };
   else delete store.saves[game.id];
   keep();
 }
@@ -281,9 +325,10 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 function finish(again) {
   const { puzzle, id } = game, mid = game.from ? { x: game.from.x, y: game.from.y } : null;
   game.notes = scene.notes = []; setPlan(false);
-  if (!again) { store.done[id] = Math.min(store.done[id] ?? Infinity, Math.round(game.ms)); delete store.saves[id]; if (routes.includes(id)) grew = store.last = id; if (/^fresh-/.test(id)) store.freshDone = (store.freshDone || 0) + 1; keep(); }
+  if (!again) { credit(); store.done[id] = Math.min(store.done[id] ?? Infinity, Math.round(game.ms)); delete store.saves[id]; if (routes.includes(id)) grew = store.last = id; if (/^fresh-/.test(id)) store.freshDone = (store.freshDone || 0) + 1; keep(); }
   const slim = puzzle.plots.filter((r) => Math.min(r.w, r.h) === 1).length, wide = puzzle.plots.length - slim;
   const s = Math.round((again ? store.done[id] : game.ms) / 1000), time = s < 60 ? plural(s, 'second') : `${Math.floor(s / 60)} min ${s % 60} s`;
+  showWon(again);
   $('tally').textContent = `${[slim && plural(slim, 'trough'), wide && plural(wide, 'bed')].filter(Boolean).join(' and ')} planted in ${time}.`;
   const kinds = {}; puzzle.clues.forEach((c) => { const k = plantKey(c.n); kinds[k] = (kinds[k] || 0) + c.n; });
   $('grown').innerHTML = Object.keys(kinds).map((k) => `<li><canvas width="60" height="60" data-plant="${k}" aria-hidden="true"></canvas>${PLANTS[k].name}</li>`).join('');
@@ -313,6 +358,7 @@ const ACT = {
   },
   hint() {
     if (game.over) return;
+    game.hinted = true;
     if (game.pipes) { pipeHint(); return; }
     const h = hint(game.puzzle, game.rects);
     if (!h) return;
@@ -352,7 +398,7 @@ function drawLesson() {
 /* Pipework: lay one pipe along the lines. game.lines is { 'h2,3': 1 pipe | 2 "no pipe" mark }. */
 function openPipes(p, route) {
   const saved = store.saves[p.id], done = grown(p.id);
-  game = { ...p, route, lines: done ? allPipe(p.puzzle) : saved?.l || {}, rects: [], notes: [], ms: saved?.ms || 0, tick: performance.now(), undo: [], redo: [], over: done, tip: null };
+  game = { ...p, route, lines: done ? allPipe(p.puzzle) : saved?.l || {}, rects: [], notes: [], ms: saved?.ms || 0, tick: performance.now(), undo: [], redo: [], over: done, tip: null, hinted: !!saved?.h };
   document.title = `${p.name}, Troughs and Beds`;
   $('name').textContent = p.name;
   dress('pipes');
@@ -404,11 +450,12 @@ function pipeHint() {
 }
 function finishPipes(again) {
   const { puzzle, id } = game;
-  if (!again) { store.done[id] = Math.min(store.done[id] ?? Infinity, Math.round(game.ms)); delete store.saves[id]; grew = id; keep(); }
+  if (!again) { credit(); store.done[id] = Math.min(store.done[id] ?? Infinity, Math.round(game.ms)); delete store.saves[id]; grew = id; keep(); }
   game.lines = scene.pipes.lines = Object.fromEntries(Object.keys(game.lines).filter((k) => game.lines[k] === 1).map((k) => [k, 1]));
   scene.pipes.route = routeOf(puzzle, game.lines);
   const plots = watered(puzzle), s = Math.round((again ? store.done[id] : game.ms) / 1000), time = s < 60 ? plural(s, 'second') : `${Math.floor(s / 60)} min ${s % 60} s`;
   scene.sync(plots, performance.now(), null, again);
+  showWon(again);
   $('tally').textContent = `${plural(Object.keys(game.lines).length, 'length')} of pipe laid in ${time}.`;
   $('grown').innerHTML = [...new Set(plots.map((r) => r.plant))].sort((a, b) => a - b).map((k) => `<li><canvas width="60" height="60" data-plant="${k}" aria-hidden="true"></canvas>${plantFor(k).name}</li>`).join('');
   $('grown').querySelectorAll('canvas').forEach(paintIcon);
@@ -625,6 +672,8 @@ let settle; addEventListener('resize', () => { clearTimeout(settle); settle = se
 $('plants').innerHTML = Object.entries(PLANTS).map(([n, p]) => `<li><canvas width="192" height="312" data-plant="${n}" data-stem="1" aria-hidden="true"></canvas><b>${n}${n === '14' ? '+' : ''}</b>${p.name}</li>`).join('');
 $('plants').querySelectorAll('canvas').forEach(paintIcon);
 
+// Anyone arriving with progress already has those rosettes; only new ones are announced.
+if (!store.rosettes) store.rosettes = Object.fromEntries(rosettes().filter((r) => r.got).map((r) => [r.id, 1]));
 function start(old) {
   if (!stored && old?.store) store = { ...store, ...old.store };
   sound.on = store.sound; showSound(); route();
