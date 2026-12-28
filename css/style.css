@@ -242,3 +242,4 @@ dialog .btn { width: 100%; margin-top: 18px; }
 #sure h1 { font-size: 32px; line-height: 1.05; }
 #play.pipes #name { font-size: 24px; white-space: nowrap; }
 @media (max-width: 360px) { #play.pipes #name { font-size: 19px; } }
+.patch .star { width: 13px; height: 13px; margin-left: 4px; vertical-align: -1px; fill: #f5c542; stroke: none; }

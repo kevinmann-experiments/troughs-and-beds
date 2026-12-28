@@ -84,7 +84,7 @@ function beds(s, next) {
     Array.from({ length: groups }, (_, g) => { const from = g * GROUP + 1, to = Math.min(all.length, from + GROUP - 1), full = all.slice(from - 1, to).every((_, i) => grown(`${s}-${from + i}`));
       return `<button data-season="${s}" data-group="${g}" aria-pressed="${g === open}"${full ? ` aria-label="${from} to ${to}, all in bloom"` : ''}>${from}–${to}${full ? '<canvas width="40" height="40" data-plant="3" aria-hidden="true"></canvas>' : ''}</button>`; }).join('') + '</div><div class="patches">' +
     all.slice(open * GROUP, (open + 1) * GROUP).map((p, k) => { const i = open * GROUP + k + 1, id = `${s}-${i}`;
-      return `<a class="patch${id === next ? ' now' : ''}${id === grew ? ' grew' : ''}" href="#${id}" aria-label="${title(s)} ${i}, ${p[0]} by ${p[1]}${grown(id) ? ', in bloom' : ''}"><canvas data-id="${id}" aria-hidden="true"></canvas><span>${i}</span></a>`; }).join('') + '</div>';
+      return `<a class="patch${id === next ? ' now' : ''}${id === grew ? ' grew' : ''}" href="#${id}" aria-label="${title(s)} ${i}, ${p[0]} by ${p[1]}${grown(id) ? ', in bloom' : ''}${starred(id) ? ', star for no help' : ''}"><canvas data-id="${id}" aria-hidden="true"></canvas><span>${i}${starred(id) ? STAR : ''}</span></a>`; }).join('') + '</div>';
 }
 // Troughs: rings and runs each have four seasons. A patch is saved as ring-7 or run-31; PIPE_SEASONS says where it is shown.
 const KINDS = ['ring', 'run'];
@@ -103,7 +103,7 @@ function pipeBeds() {
         (groups > 1 ? `<div class="groups" role="group" aria-label="${title(s)} ${kind}s">` + Array.from({ length: groups }, (_, g) => { const from = g * GROUP + 1, to = Math.min(list.length, from + GROUP - 1), full = ids.slice(from - 1, to).every(grown);
           return `<button data-pgroup="${key}:${g}" aria-pressed="${g === open}"${full ? ` aria-label="${from} to ${to}, all watered"` : ''}>${from}–${to}${full ? '<canvas width="40" height="40" data-plant="3" aria-hidden="true"></canvas>' : ''}</button>`; }).join('') + '</div>' : '') +
         '<div class="patches">' + ids.slice(open * GROUP, (open + 1) * GROUP).map((id, j) => { const i = open * GROUP + j + 1, p = PIPES[kind][list[i - 1] - 1];
-          return `<a class="patch${id === grew ? ' grew' : ''}" href="#${id}" aria-label="${title(s)} ${kind} ${i}, ${p[0]} by ${p[1]}${grown(id) ? ', watered' : ''}"><canvas data-id="${id}" aria-hidden="true"></canvas><span>${i}</span></a>`; }).join('') + '</div></section>'; }).join('');
+          return `<a class="patch${id === grew ? ' grew' : ''}" href="#${id}" aria-label="${title(s)} ${kind} ${i}, ${p[0]} by ${p[1]}${grown(id) ? ', watered' : ''}${starred(id) ? ', star for no help' : ''}"><canvas data-id="${id}" aria-hidden="true"></canvas><span>${i}${starred(id) ? STAR : ''}</span></a>`; }).join('') + '</div></section>'; }).join('');
 }
 function watch(root) { root.querySelectorAll('.patch canvas').forEach((c) => look.observe(c)); root.querySelectorAll('.groups canvas').forEach(paintIcon); }
 function showHome(page = 'menu', returning = false) {
@@ -186,9 +186,12 @@ function longest(t = tally()) {
   const id = [...t.beds, ...t.pipes].reduce((a, k) => (a === null || store.done[k] > store.done[a] ? k : a), null), old = id ? { name: patch(id).name, ms: store.done[id] } : null;
   return store.long && !(old?.ms > store.long.ms) ? store.long : old;
 }
+// A star marks a patch finished without Hint or Check. Once earned it stays, even if the patch is replayed with help.
+const STAR = '<svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.100 1.100-6.500L2.600 9.500l6.500-.900z"/></svg>';
+const starred = (id) => !!store.stars?.[id] && grown(id);
 function credit() {
   const day = dayKey(), today = store.dayGames?.day === day ? store.dayGames : (store.dayGames = { day });
-  if (!game.hinted) { store.own = (store.own || 0) + 1; if (game.puzzle.w * game.puzzle.h >= 100) store.ownBig = (store.ownBig || 0) + 1; }
+  if (!game.hinted) { (store.stars ||= {})[game.id] = 1; store.own = (store.own || 0) + 1; if (game.puzzle.w * game.puzzle.h >= 100) store.ownBig = (store.ownBig || 0) + 1; }
   today[game.pipes ? 'p' : 'b'] = 1; if (today.p && today.b) store.both = 1;
   if (/^fresh-/.test(game.id)) (store.freshSizes ||= {})[game.id.slice(6)] = 1;
 }
@@ -261,7 +264,7 @@ function statsHTML() {
   return '<h2 id="h-stats">What you’ve grown</h2><ul class="tiles">' +
     tile(t.total, t.total === 1 ? 'Patch finished' : 'Patches finished') + tile(mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)} h ${mins % 60} min`, 'Time on finished patches') +
     tile(t.streak, t.streak === 1 ? 'Daily patch in a row' : 'Daily patches in a row', `Best run ${plural(t.best, 'day')}`) + tile(t.plots, t.plots === 1 ? 'Plot planted' : 'Plots planted') +
-    tile(t.pipe, 'Lengths of pipe laid') + tile(t.fresh, t.fresh === 1 ? 'Fresh patch finished' : 'Fresh patches finished') + '</ul>' + shelf +
+    tile(t.pipe, 'Lengths of pipe laid') + tile(t.fresh, t.fresh === 1 ? 'Fresh patch finished' : 'Fresh patches finished') + (() => { const n = [...t.beds, ...t.pipes].filter(starred).length; return tile(n, n === 1 ? 'Star for no help' : 'Stars for no help', `of ${routes.length + pipeIds.length} patches`); })() + '</ul>' + shelf +
     '<h3>Flower beds</h3><ul class="rows">' + SEASONS.map((s) => row(title(s), PUZZLES[s].map((_, i) => `${s}-${i + 1}`), 'beds/h-' + s)).join('') + '</ul>' +
     '<h3>Veg troughs</h3><ul class="rows">' + ['ring', 'run'].map((k) => row(title(k) + 's', pipeIds.filter((id) => id.startsWith(k)), 'troughs/h-pipes/' + k)).join('') + '</ul>' +
     (favs.length ? '<h3>Most planted</h3><ul class="favs">' + favs.map(([k, n]) => `<li><canvas width="88" height="88" data-plant="${k}" aria-hidden="true"></canvas>${plantFor(+k).name}, ${n}</li>`).join('') + '</ul>' : '') +
@@ -389,7 +392,7 @@ function finish(again) {
   const s = Math.round((again ? store.done[id] : game.ms) / 1000), time = s < 60 ? plural(s, 'second') : `${Math.floor(s / 60)} min ${s % 60} s`;
   showWon(again);
   $('result').querySelector('h2').textContent = 'In full bloom';
-  $('tally').textContent = `${[slim && plural(slim, 'trough'), wide && plural(wide, 'bed')].filter(Boolean).join(' and ')} planted in ${time}.`;
+  $('tally').textContent = `${[slim && plural(slim, 'trough'), wide && plural(wide, 'bed')].filter(Boolean).join(' and ')} planted in ${time}.${!again && !game.hinted ? ' No help used, so it earns a star.' : ''}`;
   const kinds = {}; puzzle.clues.forEach((c) => { const k = plantKey(c.n); kinds[k] = (kinds[k] || 0) + c.n; });
   $('grown').innerHTML = Object.keys(kinds).map((k) => `<li><canvas width="60" height="60" data-plant="${k}" aria-hidden="true"></canvas>${PLANTS[k].name}</li>`).join('');
   $('grown').querySelectorAll('canvas').forEach(paintIcon);
@@ -541,7 +544,7 @@ function finishPipes(again) {
   scene.sync(plots, performance.now(), null, again);
   showWon(again);
   $('result').querySelector('h2').textContent = 'A fine crop';
-  $('tally').textContent = `${plural(Object.keys(game.lines).length, 'length')} of pipe laid in ${time}.`;
+  $('tally').textContent = `${plural(Object.keys(game.lines).length, 'length')} of pipe laid in ${time}.${!again && !game.hinted ? ' No help used, so it earns a star.' : ''}`;
   $('grown').innerHTML = [...new Set(plots.map((r) => r.plant))].sort((a, b) => a - b).map((k) => `<li><canvas width="60" height="60" data-plant="${k}" aria-hidden="true"></canvas>${plantFor(k).name}</li>`).join('');
   $('grown').querySelectorAll('canvas').forEach(paintIcon);
   const at = pipeIds.indexOf(id), next = pipeIds.find((r, i) => i > at && !grown(r)) || pipeIds.find((r) => !grown(r));
