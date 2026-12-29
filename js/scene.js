@@ -65,12 +65,16 @@ export class Scene {
     this.dpr = Math.min(this.still ? 2 : 2.5, devicePixelRatio || 1);
     const pw = Math.round(W * this.dpr), ph = Math.round(H * this.dpr);
     if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
-    const { w, h } = this.puzzle, edge = this.kerb ? 0.62 : 0.3;
+    const { w, h } = this.puzzle, edge = (this.kerb ? 0.62 : 0.3) + 2 * this.gap;
     this.W = W; this.H = H;
     this.S = this.cover || Math.min((W - 8) / (w + edge), (H - 8) / (h + edge + 0.62), 92);
     this.soil = null;
     this.draw(performance.now()); this.poke();
   }
+  // Veg troughs keep a strip of bare soil outside the outer dots, so the edge lines read as places pipe can go.
+  get gap() { return this.season === 'pipes' ? 0.36 : 0; }
+  // The soil's outer corners on screen: the grid plus that strip.
+  bounds() { const { S, puzzle: { w, h } } = this, m = this.gap * S, mc = m * Math.cos(this.tilt), [x0, y0] = this.at(0, 0), [x1, y1] = this.at(w, h); return [x0 - m, y0 - mc, x1 + m, y1 + mc]; }
   // Patch coordinates (squares) to screen pixels.
   at(x, y, z = 0) {
     const { S, puzzle: { w, h } } = this, c = Math.cos(this.tilt), s = Math.sin(this.tilt);
@@ -150,7 +154,7 @@ export class Scene {
 
   ground() {
     const { g, S, puzzle: { w, h } } = this, c = Math.cos(this.tilt), s = Math.sin(this.tilt), k = 0.24, z = 0.16;
-    const [x0, y0] = this.at(0, 0), [x1, y1] = this.at(w, h);
+    const [gx0, gy0] = this.at(0, 0), [gx1, gy1] = this.at(w, h), [x0, y0, x1, y1] = this.bounds();
     if (this.kerb) {
       const e = k * S, r = 0.2 * S, ec = e * c, d = z * S * s;
       this.round(x0 - e + S * 0.1, y0 - ec + S * 0.16, x1 + e + S * 0.12, y1 + ec + S * 0.2, r); g.fillStyle = 'rgba(28,22,48,.2)'; g.fill();
@@ -164,7 +168,9 @@ export class Scene {
       this.round(x0, y0 - d, x1, y1, S * 0.08); g.fillStyle = '#8f8674'; g.fill();
     }
     if (!this.soil) this.soil = this.till();
-    g.save(); this.round(x0, y0, x1, y1, S * 0.08); g.clip(); g.drawImage(this.soil, x0, y0, x1 - x0, y1 - y0);
+    g.save(); this.round(x0, y0, x1, y1, S * 0.08); g.clip();
+    if (this.gap) { g.fillStyle = '#5a3b2b'; g.fillRect(x0, y0, x1 - x0, y1 - y0); }
+    g.drawImage(this.soil, gx0, gy0, gx1 - gx0, gy1 - gy0);
     if (this.kerb) { const f = g.createLinearGradient(0, y0, 0, y0 + S * 0.3); f.addColorStop(0, 'rgba(20,8,4,.5)'); f.addColorStop(1, 'rgba(20,8,4,0)'); g.fillStyle = f; g.fillRect(x0, y0, x1 - x0, S * 0.3);
       const q = g.createLinearGradient(x0, 0, x0 + S * 0.25, 0); q.addColorStop(0, 'rgba(20,8,4,.4)'); q.addColorStop(1, 'rgba(20,8,4,0)'); g.fillStyle = q; g.fillRect(x0, y0, S * 0.25, y1 - y0); }
     g.restore();
@@ -190,7 +196,7 @@ export class Scene {
   nearKerb() {
     const { g, S, puzzle: { w, h } } = this, s = Math.sin(this.tilt);
     if (s < 0.05) return;
-    const e = 0.24 * S, d = 0.16 * S * s, ec = e * Math.cos(this.tilt), [x0] = this.at(0, 0), [x1, y1] = this.at(w, h);
+    const e = 0.24 * S, d = 0.16 * S * s, ec = e * Math.cos(this.tilt), [x0, , x1, y1] = this.bounds();
     g.save(); g.beginPath(); g.rect(x0 - e - 1, y1 - d, x1 - x0 + 2 * e + 2, ec + d + 1); g.clip();
     this.round(x0 - e, y1 - S, x1 + e, y1 + ec, 0.2 * S); g.fillStyle = '#b3ac9d'; g.fill();
     this.round(x0 - e, y1 - S, x1 + e, y1 + ec - d, 0.2 * S); g.fillStyle = '#e6e0d3'; g.fill(); g.restore();
