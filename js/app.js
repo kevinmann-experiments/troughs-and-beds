@@ -140,7 +140,7 @@ function gamesHTML() {
   const t = tally(), card = (href, cls, art, name, words, note) => `<a class="game ${cls}" href="#${href}">${art}<h3>${name}</h3><p>${words}</p><small>${note}</small></a>`, cover = (id) => `<canvas data-cover="${id}" aria-hidden="true"></canvas>`;
   return '<h2 id="h-games">Choose a game</h2><div class="games">' +
     card('beds', 'beds', cover('spring-12'), 'Flower beds', 'Fence the patch into plots. Each number is the size of its plot.', t.beds.length ? `${t.beds.length} of ${routes.length} in bloom` : `${routes.length} patches`) +
-    card('troughs', 'troughs', cover('ring-8'), 'Veg troughs', 'Dig a trough for one watering pipe and the vegetable patch grows. Each number counts the sides it runs along.', t.pipes.length ? `${t.pipes.length} of ${pipeIds.length} laid` : `${pipeIds.length} patches`) +
+    card('troughs', 'troughs', cover('ring-8'), 'Veg troughs', 'Lay one watering pipe through the trough and the vegetables grow. Each number counts the sides it runs along.', t.pipes.length ? `${t.pipes.length} of ${pipeIds.length} laid` : `${pipeIds.length} patches`) +
     card('today', 'today', cover('today'), 'Today’s patch', 'A new flower bed every day.', grown('today-' + dayKey()) ? `In bloom. ${plural(t.streak, 'day')} in a row` : t.streak ? `${plural(t.streak, 'day')} in a row so far` : 'Not planted yet') +
     card('stats', 'stats', '<canvas width="192" height="192" data-plant="9" aria-hidden="true"></canvas>', 'Your garden', 'Your rosettes and numbers: patches, time, streaks and favourite flowers.', (() => { const R = rosettes(t), n = R.filter((r) => r.got).length, next = nearest(R); return `${n} of ${R.length} rosettes.${next ? ` Next: ${next.name}${next.need > 1 ? `, ${next.have} of ${next.need}` : ''}` : ''}`; })()) + '</div>';
 }
@@ -392,7 +392,7 @@ function finish(again) {
   const s = Math.round((again ? store.done[id] : game.ms) / 1000), time = s < 60 ? plural(s, 'second') : `${Math.floor(s / 60)} min ${s % 60} s`;
   showWon(again);
   $('result').querySelector('h2').textContent = 'In full bloom';
-  $('tally').textContent = `${[slim && plural(slim, 'trough'), wide && plural(wide, 'bed')].filter(Boolean).join(' and ')} planted in ${time}.${!again && !game.hinted ? ' No help used, so it earns a star.' : ''}`;
+  $('tally').textContent = `${[slim && plural(slim, 'border'), wide && plural(wide, 'bed')].filter(Boolean).join(' and ')} planted in ${time}.${!again && !game.hinted ? ' No help used, so it earns a star.' : ''}`;
   const kinds = {}; puzzle.clues.forEach((c) => { const k = plantKey(c.n); kinds[k] = (kinds[k] || 0) + c.n; });
   $('grown').innerHTML = Object.keys(kinds).map((k) => `<li><canvas width="60" height="60" data-plant="${k}" aria-hidden="true"></canvas>${PLANTS[k].name}</li>`).join('');
   $('grown').querySelectorAll('canvas').forEach(paintIcon);
